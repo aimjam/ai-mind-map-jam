@@ -1,5 +1,9 @@
 // Version control with Git (checkpoints, history, restoring)
 import { execFile } from 'node:child_process';
+import { existsSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { uptime } from 'node:os';
+import path from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import { textFor, localizedError } from '../shared/t.js';
 
 const { t } = textFor(import.meta.url);
@@ -36,12 +40,22 @@ export function timeAgo(seconds) {
   return days < 70 ? say(Math.round(days / 7), 'week') : say(Math.round(days / 30), 'month');
 }
 
+const running = (pid) => { try { process.kill(pid, 0); return true; } catch (err) { return err.code === 'EPERM'; } };
+const changedAt = (file) => statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? null;
+
 export function createGit(ROOT) {
-  const run = (args, opts = {}) => new Promise((resolve, reject) => {
-    execFile('git', ['-c', 'core.quotepath=false', ...args], { cwd: ROOT, maxBuffer: 20 * 1024 * 1024, windowsHide: true, ...opts }, (err, stdout, stderr) => {
+  let mark = null, lock = null; // Files in the .git folder: the process number of a save that is under way, and the lock that git makes itself
+  const note = (pid) => { // A save never fails because of this note
+    try { if (mark && pid) writeFileSync(mark, String(pid)); else if (mark) rmSync(mark, { force: true }); } catch { /* Ignore */ }
+  };
+  const run = (args, { marked, ...opts } = {}) => new Promise((resolve, reject) => {
+    const child = execFile('git', ['-c', 'core.quotepath=false', ...args], { cwd: ROOT, maxBuffer: 20 * 1024 * 1024, windowsHide: true, ...opts }, (err, stdout, stderr) => {
       if (err) reject(new Error((stderr || err.message).trim())); else resolve(stdout);
     });
+    if (marked && child.pid) note(child.pid);
   });
+  /** For commands that change the repository */
+  const change = (args) => run(args, { marked: true });
   let identity = null;
   let last = null; // The last commit, which changes only together with its number
   async function ident() {
@@ -51,14 +65,44 @@ export function createGit(ROOT) {
     return identity;
   }
   let queue = Promise.resolve();
-  const serial = (fn) => { const p = queue.then(fn, fn); queue = p.catch(() => {}); return p; };
+  const serial = (fn) => {
+    const next = async () => { try { return await fn(); } finally { note(null); } };
+    const p = queue.then(next, next);
+    queue = p.catch(() => {});
+    return p;
+  };
+  /**
+   * A save that was cut off, for example because the window was closed, leaves the lock of git behind, and every later save
+   * would fail. Remove the lock only if no program can still need it: our own save made it and has ended, or it is older
+   * than the start of the computer. The lock of another git program stays.
+   */
+  async function clearCutOffSave() {
+    const locked = changedAt(lock), marked = changedAt(mark);
+    if (locked === null) return;
+    if (marked !== null && Math.abs(locked - marked) < 60_000) {
+      const pid = Number(readFileSync(mark, 'utf8'));
+      for (let i = 0; i < 100 && running(pid) && existsSync(lock); i++) await delay(100); // On macOS and Linux, git goes on without the app
+      if (!running(pid)) rmSync(lock, { force: true });
+    } else if (locked < Date.now() - uptime() * 1000) rmSync(lock, { force: true });
+  }
 
   const api = {
     available: true,
     async init(locale = 'ja') {
       try { await run(['--version']); } catch { api.available = false; return t('Git was not found. Install Git and add it to PATH.').in(locale); }
       try { await run(['rev-parse', '--git-dir']); } catch { await run(['init', '-b', 'main']); }
+      const folder = (await run(['rev-parse', '--absolute-git-dir']).catch(() => '')).trim();
+      if (folder) {
+        mark = path.join(folder, 'save-in-progress');
+        lock = path.join(folder, 'index.lock');
+        serial(clearCutOffSave).catch(() => {}); // The first save waits for it
+      }
       return null;
+    },
+    /** Wait until no save is under way, at most this long. */
+    async idle(milliseconds) {
+      const end = Date.now() + milliseconds;
+      for (let seen; seen !== queue && Date.now() < end;) { seen = queue; await Promise.race([seen, delay(end - Date.now())]); }
     },
     async status() {
       if (!api.available) return { available: false };
@@ -74,15 +118,15 @@ export function createGit(ROOT) {
     checkpoint(message, prefix = '', locale = 'ja') {
       return serial(async () => {
         if (!api.available) return { committed: false, reason: t('Git is unavailable').in(locale) };
-        await run(['add', '-A']);
-        const out = await run(['status', '--porcelain']);
+        await change(['add', '-A']);
+        const out = await change(['status', '--porcelain']);
         const files = out.split('\n').filter(Boolean).map((l) => l.slice(3));
         if (!files.length) return { committed: false, reason: t('No changes').in(locale) };
         const kinds = [];
         if (files.some((f) => f.startsWith('maps/'))) kinds.push(t('Map data').in(locale));
         if (files.some((f) => !f.startsWith('maps/'))) kinds.push(t('Program').in(locale));
         const msg = `${prefix}${message || kinds.join(locale === 'en' ? ' and ' : '・') + t(' changes').in(locale)} [${files.slice(0, 4).join(', ')}${files.length > 4 ? t(' and {value1} more', { value1: (files.length - 4) }).in(locale) : ''}]`;
-        await run([...(await ident()), 'commit', '-m', msg]);
+        await change([...(await ident()), 'commit', '-m', msg]);
         const hash = (await run(['rev-parse', '--short', 'HEAD'])).trim();
         return { committed: true, hash, message: msg, files };
       });
@@ -116,11 +160,11 @@ export function createGit(ROOT) {
       return serial(async () => {
         const full = (await run(['rev-parse', '--verify', commit + '^{commit}'])).trim();
         const before = (await run(['rev-parse', 'HEAD'])).trim();
-        await run(['restore', `--source=${full}`, '--staged', '--worktree', '--', ...paths]);
-        const changed = (await run(['status', '--porcelain'])).split('\n').filter(Boolean).map((l) => l.slice(3));
+        await change(['restore', `--source=${full}`, '--staged', '--worktree', '--', ...paths]);
+        const changed = (await change(['status', '--porcelain'])).split('\n').filter(Boolean).map((l) => l.slice(3));
         if (!changed.length) return { restored: false, reason: t('The files already match that revision').in(locale) };
         const label = { all: t('All files').in(locale), data: t('Map data').in(locale), tool: t('Program').in(locale) }[scope];
-        await run([...(await ident()), 'commit', '-m', t('Restore {value1} to {value2}', { value1: (label), value2: (full.slice(0, 7)) }).in(locale)]);
+        await change([...(await ident()), 'commit', '-m', t('Restore {value1} to {value2}', { value1: (label), value2: (full.slice(0, 7)) }).in(locale)]);
         return { restored: true, scope, to: full.slice(0, 7), from: before.slice(0, 7), changed, undoHint: t('To undo the restore, call git_restore with commit="{value1}"', { value1: (before.slice(0, 7)) }).in(locale) };
       });
     },

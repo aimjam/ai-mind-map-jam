@@ -569,7 +569,10 @@ watch('maps', () => scheduleCommit('data'));
 fs.watchFile(path.join(ROOT, 'config.json'), { interval: 1000 }, () => { config = readJSON(path.join(ROOT, 'config.json'), config); scheduleCommit('tool'); broadcast({ type: 'reload' }); });
 
 // ---------- Start and shutdown ----------
-function shutdown(code = 0) {
+let stopping = false;
+/** Waits for a save by Git, because the lock of a save that is cut off would block all later ones. A second Ctrl+C stops at once. */
+async function shutdown(code = 0) {
+  if (!stopping) { stopping = true; await git.idle(10_000).catch(() => {}); }
   try { saveViewNow(); } catch { /* Ignore */ }
   try { pty.killAll(); } catch { /* Ignore */ }
   try { core?.kill(); } catch { /* Ignore */ }

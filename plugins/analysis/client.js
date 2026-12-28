@@ -23,13 +23,15 @@ import { walk, oneLine, matchFilter, condAttrs, isEmptyFilter, isFormulaValue, f
 import { perfAdd } from '/app/perf.js';
 import { branchFocusId, toggleBranchFocus } from '/app/core.js';
 import { STATUS_TAG, SYSTEM_TAG } from '/shared/reserved.js';
-import { defaultTag } from '/shared/system-i18n.js';
+import { defaultTag, facetLabel } from '/shared/system-i18n.js';
 import { textFor } from '/shared/t.js';
 
 const { t: localized } = textFor(import.meta.url);
 
 /** System tags included in the analysis: those with few distinct values that help to see the status. */
 const SYS_FACETS = [SYSTEM_TAG.updated, SYSTEM_TAG.depth];
+/** Name of a tag value on the screen. Fixed values such as FACET_NONE are Japanese in the data. */
+const valueLabel = (key, v) => facetLabel(S.locale, key, v);
 const MAX_VALUES = 15; // For tags with more distinct values, show only the most frequent ones
 
 // ---------- State ----------
@@ -215,7 +217,7 @@ export function renderAnalysis(target, { onChange } = {}) {
       const c = totCnt.get(v), pct = (c / totSum) * 100;
       return h('i', { class: totSel.length && !totSel.includes(v) ? 'off' : '',
         style: { width: pct + '%', background: valueColor(key, v, order.indexOf(v)) },
-        title: localized('{value1}: {value2} · {value3} ({value4}%){value5}\nClick to toggle “{value6}”. Shift+click to keep only “{value7}”.', { value1: (systemLabel(key)), value2: (v), value3: (c), value4: (Math.round(pct)), value5: (active ? localized(' ({value1} matching)', { value1: (totHit.get(v) || 0) }) : ''), value6: (v), value7: (v) }),
+        title: localized('{value1}: {value2} · {value3} ({value4}%){value5}\nClick to toggle “{value6}”. Shift+click to keep only “{value7}”.', { value1: (systemLabel(key)), value2: (valueLabel(key, v)), value3: (c), value4: (Math.round(pct)), value5: (active ? localized(' ({value1} matching)', { value1: (totHit.get(v) || 0) }) : ''), value6: (valueLabel(key, v)), value7: (valueLabel(key, v)) }),
         onclick: then((e) => toggleFacet(sc, key, v, e.shiftKey)) }, pct >= 8 ? String(c) : '');
     })),
     h('span', { class: 'an-num' }, active ? `${matched.size}/${nodes.length}` : String(nodes.length))) : null;
@@ -240,11 +242,11 @@ export function renderAnalysis(target, { onChange } = {}) {
     return h('div', { class: 'an-crow' + (picked ? ' on' : '') + ((kidActive && !m) || (pickedKids.length && !picked) ? ' none' : '') },
       h('button', { class: 'an-cname' + (picked ? ' on' : ''), title: oneLine(c.text, 200) + localized('\nClick to toggle {value1} and its descendants. Multiple selections match any one.\nShift+click to keep only {value2}{value3}.', { value1: (kw), value2: (kw), value3: (c.children.length ? localized('\nClick Open on the right to see the breakdown for {value1}.', { value1: (kw) }) : '') }),
         onclick: then((e) => toggleFacet(sc, BRANCH_KEY, c.id, e.shiftKey)) }, h('span', { class: 'an-check' }, picked ? '✓' : ''), oneLine(c.text, 40)),
-      h('span', { class: 'an-stack', title: order.filter((v) => cnt.get(v)).map((v) => localized('{value1}: {value2}', { value1: (v), value2: (cnt.get(v)) }) + (active ? localized(' ({value1} matching)', { value1: (hit.get(v) || 0) }) : '')).join('\n') },
+      h('span', { class: 'an-stack', title: order.filter((v) => cnt.get(v)).map((v) => localized('{value1}: {value2}', { value1: (valueLabel(key, v)), value2: (cnt.get(v)) }) + (active ? localized(' ({value1} matching)', { value1: (hit.get(v) || 0) }) : '')).join('\n') },
         order.filter((v) => cnt.get(v)).map((v, i) => h('i', {
           class: sel.length && !sel.includes(v) ? 'off' : '',
           style: { width: (cnt.get(v) / sum) * 100 + '%', background: valueColor(key, v, order.indexOf(v)) },
-          title: localized('{value1}: {value2} · {value3}{value4}\nClick to toggle “{value5}”. Shift+click to keep only “{value6}”.', { value1: (systemLabel(key)), value2: (v), value3: (cnt.get(v)), value4: (active ? localized(' ({value1} matching)', { value1: (hit.get(v) || 0) }) : ''), value5: (v), value6: (v) }),
+          title: localized('{value1}: {value2} · {value3}{value4}\nClick to toggle “{value5}”. Shift+click to keep only “{value6}”.', { value1: (systemLabel(key)), value2: (valueLabel(key, v)), value3: (cnt.get(v)), value4: (active ? localized(' ({value1} matching)', { value1: (hit.get(v) || 0) }) : ''), value5: (valueLabel(key, v)), value6: (valueLabel(key, v)) }),
           onclick: then((e) => toggleFacet(sc, key, v, e.shiftKey)),
         }))),
       h('span', { class: 'an-num' }, kidActive ? `${m}/${sub.length}` : String(sub.length)),
@@ -270,11 +272,11 @@ export function renderAnalysis(target, { onChange } = {}) {
       shown.map((v) => {
         const on = sel.includes(v), a = avail.get(v) || 0, t = m.get(v);
         return h('button', { class: 'an-val' + (on ? ' on' : '') + (!a && !on ? ' zero' : ''),
-          title: localized('{value1}: {value2}\nTotal: {value3}. Matching current conditions: {value4}.\nClick to toggle this value. Values for the same tag match any one.\nShift+click to keep only “{value5}”.', { value1: (systemLabel(k)), value2: (v), value3: (t), value4: (a), value5: (v) }),
+          title: localized('{value1}: {value2}\nTotal: {value3}. Matching current conditions: {value4}.\nClick to toggle this value. Values for the same tag match any one.\nShift+click to keep only “{value5}”.', { value1: (systemLabel(k)), value2: (valueLabel(k, v)), value3: (t), value4: (a), value5: (valueLabel(k, v)) }),
           onclick: then((e) => toggleFacet(sc, k, v, e.shiftKey)) },
           h('span', { class: 'an-check' }, on ? '✓' : ''),
           h('i', { class: 'an-dot', style: { background: valueColor(k, v, vals.indexOf(v)) } }),
-          h('span', { class: 'an-vname' }, v),
+          h('span', { class: 'an-vname' }, valueLabel(k, v)),
           h('span', { class: 'an-bar' }, h('i', { class: 'all', style: { width: (t / max) * 100 + '%' } }), h('i', { class: 'now', style: { width: (a / max) * 100 + '%', background: valueColor(k, v, vals.indexOf(v)) } })),
           h('span', { class: 'an-num' }, a === t ? String(t) : `${a}/${t}`));
       }),
@@ -301,8 +303,8 @@ export function renderAnalysis(target, { onChange } = {}) {
       totalBar,
       h('div', { class: 'an-legend' }, order.map((v, i) => {
         const on = (fc[key] || []).includes(v);
-        return h('button', { class: 'an-leg' + (on ? ' on' : ''), title: localized('{value1}: {value2} · {value3}\nClick to toggle the value. Shift+click to keep only “{value4}”.', { value1: (systemLabel(key)), value2: (v), value3: (totCnt.get(v) || 0), value4: (v) }), onclick: then((e) => toggleFacet(sc, key, v, e.shiftKey)) },
-          h('i', { class: 'an-dot', style: { background: valueColor(key, v, i) } }), v, h('span', { class: 'an-lnum' }, String(totCnt.get(v) || 0)));
+        return h('button', { class: 'an-leg' + (on ? ' on' : ''), title: localized('{value1}: {value2} · {value3}\nClick to toggle the value. Shift+click to keep only “{value4}”.', { value1: (systemLabel(key)), value2: (valueLabel(key, v)), value3: (totCnt.get(v) || 0), value4: (valueLabel(key, v)) }), onclick: then((e) => toggleFacet(sc, key, v, e.shiftKey)) },
+          h('i', { class: 'an-dot', style: { background: valueColor(key, v, i) } }), valueLabel(key, v), h('span', { class: 'an-lnum' }, String(totCnt.get(v) || 0)));
       })),
       h('div', { class: 'an-sec' }, h('span', { class: 'flabel' }, isSel ? localized('Breakdown by selected node') : localized('Breakdown by child')),
         pickedKids.length ? h('button', { class: 'mini', title: isSel ? localized('Clear the node filter and show all selected nodes') : localized('Clear the child filter and show all children'), onclick: then(() => clearFacet(sc, BRANCH_KEY)) }, localized('× Clear {value1} filter ({value2})', { value1: (isSel ? localized('Node') : localized('Child')), value2: (pickedKids.length) })) : null),
@@ -362,7 +364,7 @@ export function analysisBar(node) {
   if (!d) return null;
   const { key, order, m } = d;
   const sum = [...m.values()].reduce((x, y) => x + y, 0) || 1;
-  return h('span', { class: 'abar', title: localized('Descendant breakdown for “{value1}”\n', { value1: (systemLabel(key)) }) + order.filter((v) => m.get(v)).map((v) => localized('{value1}: {value2}', { value1: (v), value2: (m.get(v)) })).join('\n') },
+  return h('span', { class: 'abar', title: localized('Descendant breakdown for “{value1}”\n', { value1: (systemLabel(key)) }) + order.filter((v) => m.get(v)).map((v) => localized('{value1}: {value2}', { value1: (valueLabel(key, v)), value2: (m.get(v)) })).join('\n') },
     order.filter((v) => m.get(v)).map((v) => h('i', { style: { width: (m.get(v) / sum) * 100 + '%', background: valueColor(key, v, order.indexOf(v)) } })));
 }
 

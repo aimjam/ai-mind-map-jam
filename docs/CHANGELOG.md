@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2
+
+- Ctrl+Z after a change by an AI undoes that change at once. Showing or expanding nodes that were already open no longer adds empty steps to the undo history.
+- Branch analysis shows "(None)" and other fixed values in the display language, and its Open buttons are no longer cut off.
+- Restarting the app while it saves the history no longer blocks all later saves of the history. The app now waits for the save, and clears what a save that was cut off left behind.
+
 ## 0.1.1
 
 - The README, the issue forms, and the other documents are now in English only. So are the messages of the start scripts and the automatic replies to issues, which stay off. The app still has its Japanese and English screens.

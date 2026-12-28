@@ -107,6 +107,13 @@ const fullNode = (doc, n, found) => { const o = briefNode(doc, n, found); if (n[
 /** A copy with the branches of the deep layer inserted, or the same doc without them */
 const withDeep = (doc, ctx) => graftDeep(doc, pluginExtraNodes(doc, ctx))?.doc || doc;
 
+/** Collapse or expand a node. Nothing is written if it already is so, because that would leave an empty step in the undo history. */
+function fold(node, collapsed) {
+  if (!!node.collapsed === !!collapsed) return false;
+  node.collapsed = !!collapsed;
+  return true;
+}
+
 export const tools = [
   // ---------- Reading ----------
   {
@@ -269,7 +276,7 @@ export const tools = [
         if (Object.keys(st).length) ch.push('style');
       }
       if (ch.length) touch(n, ctx.actor, ch.join('+'), ctx.ts);
-      if (a.collapsed !== undefined) n.collapsed = !!a.collapsed; // Collapsing is display state, so it is not recorded in the history
+      if (a.collapsed !== undefined) fold(n, a.collapsed); // Collapsing is display state, so it is not recorded in the history
       return { id: n.id, changed: ch };
     },
   },
@@ -279,9 +286,9 @@ export const tools = [
     params: { ids: A(), collapsed: B, depth: N },
     run: (doc, a) => {
       let c = 0;
-      if (a.depth !== undefined) walk(doc.root, (n, _p, d) => { const v = d >= a.depth && n.children.length > 0; if (!!n.collapsed !== v) { n.collapsed = v; c++; } });
-      else if (a.ids?.length) for (const id of a.ids) { need(doc, id).node.collapsed = !!a.collapsed; c++; }
-      else walk(doc.root, (n) => { if (n !== doc.root || !a.collapsed) { n.collapsed = !!a.collapsed && n.children.length > 0; c++; } });
+      if (a.depth !== undefined) walk(doc.root, (n, _p, d) => { if (fold(n, d >= a.depth && n.children.length > 0)) c++; });
+      else if (a.ids?.length) for (const id of a.ids) { if (fold(need(doc, id).node, a.collapsed)) c++; }
+      else walk(doc.root, (n) => { if (n !== doc.root || !a.collapsed) { if (fold(n, a.collapsed && n.children.length > 0)) c++; } });
       return { changed: c };
     },
   },
@@ -289,7 +296,7 @@ export const tools = [
     name: 'reveal_node', mutates: true,
     description: localized('Open collapsed ancestors so a node can be shown.'),
     params: { id: S }, required: ['id'],
-    run: (doc, a) => { const f = need(doc, a.id); f.path.forEach((p) => { p.collapsed = false; }); return { ok: true }; },
+    run: (doc, a) => { const f = need(doc, a.id); f.path.forEach((p) => fold(p, false)); return { ok: true }; },
   },
   {
     name: 'move_node', mutates: true,
