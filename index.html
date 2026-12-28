@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A free, open-source mind map that AI agents can run and rebuild. Your agent maps out its thinking, you point and comment, and the app itself changes when you ask." data-copy="description">
+  <meta property="og:title" content="AI Mind Map Jam: The mind map you build with AI">
+  <meta property="og:description" content="A free, open-source mind map that AI agents can run and rebuild.">
+  <title data-copy="title">AI Mind Map Jam - The mind map you build with AI</title>
+  <link rel="stylesheet" href="./site.css">
+  <link rel="icon" href="data:,">
+</head>
+<body>
+  <a class="skip" href="#main" data-copy="skip">Skip to content</a>
+  <header class="top"><div class="wrap bar">
+    <a class="wordmark" href="./"><img src="./images/logo.png" width="1598" height="500" alt="AI Mind Map Jam"></a>
+    <nav class="jump" aria-label="Page sections">
+      <a href="#understanding" data-copy="nav.understanding">How you work together</a>
+      <a href="#reshape" data-copy="nav.reshape">Change the app</a>
+      <a href="#compare" data-copy="nav.compare">Compare</a>
+      <a href="#downloads" data-copy="nav.downloads">Download</a>
+    </nav>
+  </div></header>
+  <main id="main">
+    <div class="hero"><div class="wrap">
+      <div class="lead">
+        <div>
+          <h1 data-copy="hero">One map. Two minds.</h1>
+          <p class="intro" data-copy="intro">AI Mind Map Jam (AimJam for short) is the mind map you build with AI. It is free and open source, and AI agents can run it, and even rebuild it. Your agent lays out its thinking where you can grasp it at a glance. You point, comment, and correct, and it knows which part you mean.</p>
+        </div>
+        <div class="act">
+          <p><a class="start" href="#downloads" data-copy="start">Download and get started</a></p>
+          <p class="version" data-copy="version">Version 0.1.0, MIT license. Works with Claude Code, Codex, and other agents that support MCP.</p>
+        </div>
+      </div>
+      <picture><source media="(prefers-reduced-motion: reduce)" srcset="./images/map.en.png"><img class="shot" src="./images/demo.en.gif" width="1200" height="675" alt="Asking the AI to expand the selected node in order of preparation, and the AI adding five nodes" data-copy="image.demo"></picture>
+      <p class="caption" data-copy="image.demo.caption">The app with Claude Code running on the right. The request says “Expand this” without naming the node. The time spent waiting for the AI is shortened.</p>
+    </div></div>
+
+    <section class="band" id="why"><div class="wrap">
+      <div class="head">
+        <h2 data-copy="heading.why">Drawing a map is no longer the hard part</h2>
+        <p class="lede" data-copy="why">Many tools now turn a prompt into a mind map, and several let an outside agent edit one. The next step is a shared place where a person and an agent understand each other well enough for the agent to take the lead.</p>
+      </div>
+      <ol class="steps">
+        <li><h3 data-copy="why.1">AI draws a map for you</h3><p data-copy="why.1.text">You type a prompt and get a diagram. When it misses the point, you try another prompt.</p></li>
+        <li><h3 data-copy="why.2">AI edits your map</h3><p data-copy="why.2.text">An agent connects to the app and changes what is there. You often have to explain which part you mean.</p></li>
+        <li class="here"><h3 data-copy="why.3">AI leads, and shapes the tool</h3><p data-copy="why.3.text">The agent builds and maintains the map, sees what you are pointing at, and changes the app when it falls short. You set the direction. This is what AimJam is for.</p></li>
+      </ol>
+    </div></section>
+
+    <section class="band tint" id="understanding"><div class="wrap">
+      <div class="head">
+        <h2 data-copy="heading.understanding">Built so that you and your agent understand each other</h2>
+        <p class="lede" data-copy="understanding">An agent can produce more than anyone can read in a chat. On a map, you see the whole, find the part that is wrong, and point at it.</p>
+      </div>
+      <ol class="score">
+        <li class="you"><b data-copy="beat.1.who">You</b><h3 data-copy="beat.1">Point and say “expand this”</h3><p data-copy="beat.1.text">Select a node and leave a short comment.</p></li>
+        <li class="agent"><b data-copy="beat.2.who">Agent</b><h3 data-copy="beat.2">Reads the surroundings, adds nodes</h3><p data-copy="beat.2.text">It receives the node, the branch around it, and when each part changed.</p></li>
+        <li class="you"><b data-copy="beat.3.who">You</b><h3 data-copy="beat.3">See it whole, mark what is off</h3><p data-copy="beat.3.text">Comment on several nodes at once: a question here, a change there.</p></li>
+        <li class="agent"><b data-copy="beat.4.who">Agent</b><h3 data-copy="beat.4">Answers one, changes the other</h3><p data-copy="beat.4.text">A question gets an answer and leaves the map alone. A change is made and shown to you.</p></li>
+        <li class="you"><b data-copy="beat.5.who">You</b><h3 data-copy="beat.5">Keep it, or press Ctrl+Z</h3><p data-copy="beat.5.text">Your edits and the agent’s share one undo history.</p></li>
+      </ol>
+      <div class="two">
+        <div>
+          <h3 data-copy="see">So you understand the AI</h3>
+          <dl>
+          <div><dt data-copy="see.1">Thinking you can look at</dt><dd data-copy="see.1.text">The same content appears as a map, an outline, or a table. Nodes can hold flowcharts, Gantt charts, tables, and formatted text.</dd></div>
+          <div><dt data-copy="see.2">Changes you can trace</dt><dd data-copy="see.2.text">The history shows who changed what and when. Filter the map to see only what the agent touched today.</dd></div>
+          <div><dt data-copy="see.3">Knowledge that keeps its sources</dt><dd data-copy="see.3.text">The agent can condense finished branches into one node that links back to the originals. Nothing is deleted.</dd></div>
+          </dl>
+        </div>
+        <div>
+          <h3 data-copy="tell">So the AI understands you</h3>
+          <dl>
+          <div><dt data-copy="tell.1">“This” is enough</dt><dd data-copy="tell.1.text">The agent can look up your selection, view, filters, and latest actions. With Claude Code, a short summary goes along with every message.</dd></div>
+          <div><dt data-copy="tell.2">Comments on almost anything</dt><dd data-copy="tell.2.text">Comment on nodes, groups, tags, files, or even a button on the screen. Mark each one Ask, Edit, or Check.</dd></div>
+          <div><dt data-copy="tell.3">Your material, with a purpose</dt><dd data-copy="tell.3.text">Link files and folders as ground rules, skills, or sources, so the agent knows what to read and when.</dd></div>
+          </dl>
+        </div>
+      </div>
+      <figure class="wire">
+        <figcaption><h3 data-copy="request">What your agent receives</h3><p data-copy="request.text">Two comments from one map, sent together. Your words are kept apart from the map’s contents, so the agent can tell an instruction from data. This is a real request, shortened.</p></figcaption>
+        <pre tabindex="0"><code data-copy="request.sample">&lt;mindmap-request format="Mind map request v1" map="launch-en" from="comments" …&gt;
+&lt;rules&gt;
+- Edit: make the requested changes and show them.
+- Ask: answer the question without editing the map.
+…
+&lt;/rules&gt;
+&lt;item n="1"&gt;
+&lt;node id="01MATYEA…" pos="2/3" created="12/27 14:09 AI"&gt;
+&lt;text&gt;Write three short articles&lt;/text&gt;
+&lt;ancestors count="2"&gt;
+&lt;n … depth="0" kids="3"&gt;Launch the newsletter&lt;/n&gt;
+&lt;n … depth="1" kids="3"&gt;Content&lt;/n&gt;
+&lt;/ancestors&gt;
+&lt;siblings count="2" listed="all, most recently updated first"&gt;
+&lt;n … pos="1"&gt;Outline the first issue&lt;/n&gt;
+&lt;n … pos="3"&gt;Choose a cover photo&lt;/n&gt;
+&lt;/siblings&gt;
+&lt;/node&gt;
+<mark>&lt;comment intent="Edit"&gt;Break this into steps I can finish in one sitting&lt;/comment&gt;</mark>
+&lt;/item&gt;
+&lt;item n="2"&gt;
+&lt;node id="01MATYEA…" pos="1/1" created="12/27 14:09 AI"&gt;
+&lt;text&gt;Ask readers for topics&lt;/text&gt;
+…
+&lt;/node&gt;
+<mark>&lt;comment intent="Ask"&gt;Why did you put this last?&lt;/comment&gt;</mark>
+&lt;/item&gt;
+&lt;/mindmap-request&gt;</code></pre>
+      </figure>
+    </div></section>
+
+    <section class="band" id="reshape"><div class="wrap">
+      <div class="head">
+        <h2 data-copy="heading.reshape">When the app falls short, your agent changes the app</h2>
+        <p class="lede" data-copy="reshape">The code and a guide for AI agents are in the same folder as your maps. Describe what you want, and your agent builds it. There is no build step, so the screen updates when the file is saved.</p>
+      </div>
+      <blockquote data-copy="reshape.ask">Show how many days are left on nodes with a due date. Make it red when three days or fewer remain.</blockquote>
+      <div class="pair">
+        <figure><img src="./images/change-before.en.png" width="1520" height="772" loading="lazy" alt="A map for launching a newsletter, with due dates on its tasks" data-copy="image.before"><figcaption data-copy="image.before.caption">Before</figcaption></figure>
+        <figure><img src="./images/change-after.en.png" width="1520" height="772" loading="lazy" alt="The same map with labels such as 9 days left, and red labels on tasks that are overdue or due within three days" data-copy="image.after"><figcaption data-copy="image.after.caption">After: Claude Code wrote this extension for the request, in 23 lines of code</figcaption></figure>
+      </div>
+      <dl class="three">
+          <div><dt data-copy="reshape.1">Layouts, views, buttons, tools</dt><dd data-copy="reshape.1.text">Extensions can add any of these, and each map can turn them on or off. A new tool can serve both you and your agent.</dd></div>
+          <div><dt data-copy="reshape.2">Easy to take back</dt><dd data-copy="reshape.2.text">App code has a history, just like your maps. If a change breaks the screen, a separate recovery page still works.</dd></div>
+          <div><dt data-copy="reshape.3">Checks its own work</dt><dd data-copy="reshape.3.text">The agent can read errors from the screen and run the app’s interface checks before it tells you it is done.</dd></div>
+      </dl>
+    </div></section>
+
+    <section class="band deep" id="freedom"><div class="wrap">
+      <div class="head">
+        <h2 data-copy="heading.freedom">Free in price, in limits, and in shape</h2>
+        <p class="lede" data-copy="freedom">Because an AI can lead, and can rebuild the tool, there is no reason to ration features. AimJam is less a finished product than an environment: you and your agent turn it into the mind map that fits you best.</p>
+      </div>
+      <dl class="three">
+          <div><dt data-copy="freedom.1">No price</dt><dd data-copy="freedom.1.text">No paid tier, no trial, no account. You pay only for the AI service you choose, under your own plan with it.</dd></div>
+          <div><dt data-copy="freedom.2">No meter</dt><dd data-copy="freedom.2.text">The app has no AI credits and no cap on maps. Use Claude Code, Codex, or another agent that supports MCP, or no AI at all.</dd></div>
+          <div><dt data-copy="freedom.3">No fixed form</dt><dd data-copy="freedom.3.text">The MIT license lets you change it, use it at work, and share your own version.</dd></div>
+      </dl>
+    </div></section>
+
+    <section class="band" id="compare"><div class="wrap">
+      <div class="head">
+        <h2 data-copy="heading.compare">How it differs from other mind maps</h2>
+        <p class="lede" data-copy="compare">Letting an AI agent edit a map is no longer rare, and AimJam is not the only open-source choice. The difference is the combination: an agent that knows what you are pointing at, in an app it is invited to change.</p>
+      </div>
+      <div class="scroll" tabindex="0" role="region" aria-labelledby="compare-note"><table>
+          <thead><tr><td></td><th scope="col" data-copy="compare.col.1">AimJam</th><th scope="col" data-copy="compare.col.2">Xmind</th><th scope="col" data-copy="compare.col.3">MindMap AI</th><th scope="col" data-copy="compare.col.4">Mind Elixir</th><th scope="col" data-copy="compare.col.5">Freeplane</th></tr></thead>
+          <tbody>
+            <tr><th scope="row" data-copy="compare.row.1">An outside AI agent can edit an existing map</th><td data-label="AimJam" data-copy="compare.1.1">Yes</td><td data-label="Xmind" data-copy="compare.1.2">Yes</td><td data-label="MindMap AI" data-copy="compare.1.3">Yes</td><td data-label="Mind Elixir" data-copy="compare.1.4">Yes</td><td data-label="Freeplane" data-copy="compare.1.5">Yes</td></tr>
+            <tr><th scope="row" data-copy="compare.row.2">The agent is told which node you selected</th><td data-label="AimJam" data-copy="compare.2.1">Yes. Claude Code gets it with every message, and other agents can look it up</td><td data-label="Xmind" data-copy="compare.2.2">Not documented</td><td data-label="MindMap AI" data-copy="compare.2.3">Not documented</td><td data-label="Mind Elixir" data-copy="compare.2.4">Not documented</td><td data-label="Freeplane" data-copy="compare.2.5">Not documented</td></tr>
+            <tr><th scope="row" data-copy="compare.row.3">You can comment on many nodes and send them to the agent as one request</th><td data-label="AimJam" data-copy="compare.3.1">Yes, each marked Ask, Edit, or Check</td><td data-label="Xmind" data-copy="compare.3.2">Not documented</td><td data-label="MindMap AI" data-copy="compare.3.3">Not documented</td><td data-label="Mind Elixir" data-copy="compare.3.4">Not documented</td><td data-label="Freeplane" data-copy="compare.3.5">Not documented</td></tr>
+            <tr><th scope="row" data-copy="compare.row.4">The app’s own code is open to change</th><td data-label="AimJam" data-copy="compare.4.1">Yes. MIT license, with a guide in the folder that tells AI agents how to change it</td><td data-label="Xmind" data-copy="compare.4.2">Not documented</td><td data-label="MindMap AI" data-copy="compare.4.3">Not documented</td><td data-label="Mind Elixir" data-copy="compare.4.4">The core library is MIT. The desktop app is not documented</td><td data-label="Freeplane" data-copy="compare.4.5">Yes. GPL license, plus scripts and add-ons</td></tr>
+            <tr><th scope="row" data-copy="compare.row.5">Where maps are saved</th><td data-label="AimJam" data-copy="compare.5.1">Files on your computer</td><td data-label="Xmind" data-copy="compare.5.2">Your Xmind account, when an AI assistant creates them</td><td data-label="MindMap AI" data-copy="compare.5.3">Your MindMap AI account</td><td data-label="Mind Elixir" data-copy="compare.5.4">In the desktop app</td><td data-label="Freeplane" data-copy="compare.5.5">Files on your computer</td></tr>
+            <tr><th scope="row" data-copy="compare.row.6">Price and limits</th><td data-label="AimJam" data-copy="compare.6.1">Free, with no paid tier or credits. Your AI service bills you separately</td><td data-label="Xmind" data-copy="compare.6.2">Free plan with 10 online maps and 50 AI credits at sign-up. Paid plans</td><td data-label="MindMap AI" data-copy="compare.6.3">Free plan with 50 AI credits a month. Paid plans</td><td data-label="Mind Elixir" data-copy="compare.6.4">Free plan. Paid plans from $19 a year</td><td data-label="Freeplane" data-copy="compare.6.5">Free</td></tr>
+          </tbody>
+        </table></div>
+      <p class="note" id="compare-note" data-copy="compare.note">Checked on December 27, 2026, against public pages of each product. “Not documented” means we did not find it there. It does not mean the product cannot do it.</p>
+      <p class="note" data-copy="compare.sources">Sources: <a href="https://xmind.com/user-guide/xmind-mcp">Xmind MCP</a>, <a href="https://xmind.com/pricing">Xmind pricing</a>, <a href="https://mindmapai.app/faq">MindMap AI FAQ</a>, <a href="https://mindmapai.app/pricing">MindMap AI pricing</a>, <a href="https://github.com/mind-elixir/mcp">Mind Elixir MCP</a>, <a href="https://github.com/SSShooter/mind-elixir-core">Mind Elixir core</a>, <a href="https://app.mind-elixir.com/">Mind Elixir pricing</a>, <a href="https://docs.freeplane.org/ai/model-context-protocol-server.html">Freeplane MCP</a>, <a href="https://github.com/freeplane/freeplane">Freeplane</a>.</p>
+      <div class="two other">
+        <div>
+          <h3 data-copy="suits">AimJam suits you if</h3>
+          <ul>
+            <li data-copy="suits.1">you use Claude Code, Codex, or a similar agent, and lose sight of the whole in long chats.</li>
+            <li data-copy="suits.2">you want plans, research, and notes that you and your agent keep building on, in files of your own.</li>
+            <li data-copy="suits.3">you would rather ask your agent for a feature than wait for someone to ship it.</li>
+          </ul>
+        </div>
+        <div>
+        <h3 data-copy="other">Another tool may suit you better today if</h3>
+        <ul>
+          <li data-copy="other.1">several people need to edit at the same time. AimJam is for one person and their agents. Miro is built for teams.</li>
+          <li data-copy="other.2">you want a map from a video or PDF in one click, without a command-line AI. Look at Mapify or MindMap AI.</li>
+          <li data-copy="other.3">you work mostly on a phone. AimJam runs on a computer, in the browser. MindNode has apps for iPhone and iPad.</li>
+        </ul>
+        <p class="punch" data-copy="other.punch">Tomorrow is another matter. If something is missing and you want it, ask your agent to add it, any time. That is what this app is for.</p>
+        </div>
+      </div>
+    </div></section>
+
+    <section class="band tint" id="features"><div class="wrap">
+      <h2 data-copy="heading.features">A capable mind map, with or without AI</h2>
+      <img class="shot" src="./images/features.en.png" width="2160" height="1215" loading="lazy" alt="A map with diagrams, calculations, and a table inside its nodes" data-copy="image.features">
+      <dl class="three">
+          <div><dt data-copy="feature.1">Quick to edit</dt><dd data-copy="feature.1.text">Add, edit, move, and undo from the keyboard. Every command can be searched with Ctrl+P.</dd></div>
+          <div><dt data-copy="feature.2">Diagrams from your nodes</dt><dd data-copy="feature.2.text">Flowcharts, Gantt charts, and pie charts are drawn from child nodes and change with them.</dd></div>
+          <div><dt data-copy="feature.3">Tags that calculate</dt><dd data-copy="feature.3.text">Give nodes numbers, dates, or progress, and add formulas such as <code>=sum(children, [Cost])</code>.</dd></div>
+          <div><dt data-copy="feature.4">Filter and rearrange</dt><dd data-copy="feature.4.text">Find nodes by tag, date, or closeness to another node, and group them without moving anything.</dd></div>
+          <div><dt data-copy="feature.5">An archive for old branches</dt><dd data-copy="feature.5.text">Move branches out of sight without deleting them. You and the agent can still search them.</dd></div>
+          <div><dt data-copy="feature.6">Files you can take with you</dt><dd data-copy="feature.6.text">Maps are JSON files on your computer. Import and export Markdown, OPML, and FreeMind.</dd></div>
+      </dl>
+    </div></section>
+
+    <section class="band" id="concept"><div class="wrap split">
+      <div>
+        <h2 data-copy="heading.concept">The agent leads the work. You keep the decisions.</h2>
+        <p data-copy="concept">The more an agent can do, the clearer it must be what stays with you. Only you, on the screen, can allow an external program to run or turn on an extension that needs network access. You can undo its edits to a map like your own.</p>
+        <p data-copy="concept.limits">These rules cover the app. Your AI command-line tool has whatever permissions you give it, and the parts of a map it reads are sent to its AI service.</p>
+      </div>
+      <div>
+        <h3 data-copy="concept.why">An idea to borrow</h3>
+        <p data-copy="concept.idea">AimJam explores how people and AI can use the same tool on equal terms. The mind map is only the first subject. The design is open so that people building other systems can learn from it.</p>
+        <p><a href="https://github.com/aimjam/ai-mind-map-jam/blob/v0.1.0/docs/CONCEPT.md" data-copy="concept.link">Read the ideas behind AimJam</a></p>
+      </div>
+    </div></section>
+
+    <div class="band setup"><div class="wrap guide">
+      <nav class="contents" aria-labelledby="contents-label">
+        <h2 id="contents-label" data-copy="contents">Set up AimJam</h2>
+        <ul>
+          <li><a href="#downloads" data-copy="heading.downloads">Downloads</a></li>
+          <li><a href="#systems" data-copy="heading.systems">Tested systems</a></li>
+          <li><a href="#requirements" data-copy="heading.requirements">Requirements</a></li>
+          <li><a href="#install" data-copy="heading.install">Installation</a></li>
+          <li><a href="#trust" data-copy="heading.trust">First-run trust</a></li>
+          <li><a href="#connect" data-copy="heading.connect">Connect AI</a></li>
+          <li><a href="#data" data-copy="heading.data">Where data is saved</a></li>
+          <li><a href="#stop" data-copy="heading.stop">Shutdown and restart</a></li>
+          <li><a href="#recovery" data-copy="heading.recovery">Recovery</a></li>
+          <li><a href="#support" data-copy="heading.support">Contact and development</a></li>
+          <li><a href="#license" data-copy="heading.license">License</a></li>
+        </ul>
+      </nav>
+      <article>
+        <section id="downloads">
+          <h2 data-copy="heading.downloads">Downloads</h2>
+      <p data-copy="release" data-mode="release">Check each archive’s name and SHA-256 before installing.</p>
+      <div class="grid"><div class="archive"><a href="https://github.com/aimjam/ai-mind-map-jam/releases/download/v0.1.0/mindmap-0.1.0-windows.zip" data-copy="download.windows" download>ZIP for Windows</a><span data-copy="size.windows">4831186 bytes</span><code aria-label="SHA-256">8d1a31ef63d5a4621a3bea6bd6921ea25809fc1125ec8cb3401159ccb08dea1b</code></div>
+<div class="archive"><a href="https://github.com/aimjam/ai-mind-map-jam/releases/download/v0.1.0/mindmap-0.1.0-unix.tar.gz" data-copy="download.unix" download>tar.gz for macOS and Linux</a><span data-copy="size.unix">4699751 bytes</span><code aria-label="SHA-256">9a92433b2b0856f75fbd1afa17e3a2dd6909d75b823591ac0c81f2ec17506db8</code></div></div>
+        </section>
+        <section id="systems">
+          <h2 data-copy="heading.systems">Tested systems</h2>
+          <p data-copy="systems">Windows 11 x64 (build 26200) passed launch, map editing and saving, recovery, MCP, and terminal input and output checks in both languages.</p>
+      <p data-copy="pending">Automated tests also start each release archive on macOS 15 (Apple silicon) and Ubuntu 24.04 (x64). Nobody has used the app there by hand yet. The .lnk shortcut format is specific to Windows.</p>
+        </section>
+        <section id="requirements">
+          <h2 data-copy="heading.requirements">Requirements</h2>
+          <p data-copy="requirements">Install Node.js 24.23.0 (LTS) and Git. To work with AI, install the command-line tool for your AI service.</p>
+        </section>
+        <section id="install">
+          <h2 data-copy="heading.install">Installation</h2>
+          <p data-copy="install">Extract the archive into an empty folder and open the folder inside it. The launcher installs the required packages on first start.</p>
+      <div class="grid"><pre><code data-copy="command.windows">start.bat</code></pre><pre><code data-copy="command.unix">./start.sh</code></pre></div>
+      <p data-copy="open">Open <code>http://localhost:4518/</code> in your browser.</p>
+        </section>
+        <section id="trust">
+          <h2 data-copy="heading.trust">First-run trust</h2>
+          <p data-copy="trust">Your AI CLI may ask you to trust the working folder and the local MCP server on first start. Review the location and requested permissions before choosing. If Claude Code asks about mindmap, choose Use this MCP server. With Continue without using this MCP server, which is selected at first, the AI cannot use the map tools.</p>
+        </section>
+        <section id="connect">
+          <h2 data-copy="heading.connect">Connect AI</h2>
+          <p data-copy="connect">Choose your installed AI in the terminal pane on the right. Claude Code and Codex CLI have folder-level configuration. For other CLIs, use <code>.mcp.json</code> as a reference for registering the local server.</p>
+      <pre><code data-copy="command.mcp">node server/mcp.js</code></pre>
+        </section>
+        <section id="data">
+          <h2 data-copy="heading.data">Where data is saved</h2>
+          <p data-copy="data">Maps are in <code>maps/</code>, internal reference files in <code>maps/&lt;map-name&gt;.data/</code>, local display settings in <code>state/</code>, and backups in <code>backups/</code>.</p>
+        </section>
+        <section id="stop">
+          <h2 data-copy="heading.stop">Shutdown and restart</h2>
+          <p data-copy="stop">Press <kbd>Ctrl+C</kbd> in the terminal where you started the app. Run the same launcher to start it again. To restart a running app, you can also use the command below in another terminal.</p>
+      <pre><code data-copy="command.restart">node server/cli.js call restart_server</code></pre>
+        </section>
+        <section id="recovery">
+          <h2 data-copy="heading.recovery">Recovery</h2>
+          <p data-copy="recovery">Open <code>http://localhost:4518/recovery</code> on the same computer. Choose a checkpoint and select the data restore action to recover a map. The app saves the state before the restore in its history.</p>
+        </section>
+        <section id="support">
+          <h2 data-copy="heading.support">Contact and development</h2>
+          <p data-copy="support.policy">AimJam is free to use. It grows at the maintainer’s own pace, with no promise of replies, fixes, or requested features. Contact is only through GitHub. Email, phone, and individual support are not available.</p>
+          <p data-copy="support.fixes">Only small bug fixes and typo corrections are accepted as pull requests. You are welcome to fork the project and change it freely.</p>
+          <ul>
+            <li><a href="#downloads" data-copy="support.downloads">Downloads and installation</a></li>
+            <li><a href="#connect" data-copy="support.connect">Connect AI</a></li>
+            <li><a href="#data" data-copy="support.data">Where data is saved</a></li>
+            <li><a href="#recovery" data-copy="support.recovery">Recovery</a></li>
+          </ul>
+          <p id="reporting" data-copy="support.report">Include your OS, app version, symptoms, and steps to reproduce. Keep personal information, credentials, and real map data out of public reports.</p>
+          <p><a href="https://github.com/aimjam/ai-mind-map-jam/issues/new/choose" data-copy="support.link">Report a bug or send a suggestion</a></p>
+          <p><a href="https://github.com/aimjam/ai-mind-map-jam/security/advisories/new" data-copy="support.security">Report a security problem privately</a></p>
+        </section>
+        <section id="license">
+          <h2 data-copy="heading.license">License</h2>
+          <p data-copy="license">The formal release includes the MIT license in <code>LICENSE</code>. See <code>THIRD_PARTY_NOTICES.md</code> for the bundled components. Rehearsal archives include <code>DRAFT-LICENSE.txt</code>.</p>
+        </section>
+      </article>
+    </div></div>
+  </main>
+  <footer class="foot"><div class="wrap"><p data-copy="footer">AI Mind Map Jam is open source under the MIT license. Other product names belong to their owners.</p></div></footer>
+</body>
+</html>
