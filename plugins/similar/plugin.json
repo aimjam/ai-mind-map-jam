@@ -1,0 +1,9 @@
+{
+  "id": "similar",
+  "name": "Similar nodes",
+  "description": "Find similar nodes using text similarity or vectors supplied by AI. Use the details panel or the node context menu.",
+  "version": 1,
+  "default": true,
+  "requires": [],
+  "permissions": []
+}

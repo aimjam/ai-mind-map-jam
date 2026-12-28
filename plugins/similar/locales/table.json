@@ -1,0 +1,11 @@
+[
+  {"en":"Similar nodes","ja":"似たノード"},
+  {"en":"Find similar nodes using text similarity or vectors supplied by AI. Use the details panel or the node context menu.","ja":"似た内容のノードを探す（簡易ベクトルの類似度。AIがベクトルを付けたノード同士はそのベクトルで比べる）。右パネルの「似たノード」の欄・右クリックの「似たノードを探す」・AIのツール similar_nodes（plugin_call）"},
+  {"en":"Find similar nodes","ja":"似たノードを探す"},
+  {"en":"Searching…","ja":"探しています…"},
+  {"en":"No similar nodes","ja":"見つかりませんでした"},
+  {"en":"Select this node","ja":"このノードを選ぶ"},
+  {"en":"Find nodes with similar content","ja":"このノードに内容が似ているノードを探します（簡易ベクトル）"},
+  {"en":"Find nodes with similar content to the specified node, using text similarity or stored vectors.","ja":"似た内容のノードを探す（簡易ベクトルの類似度）。id か text を指定。AIが meta.vector を付けたノード同士はそのベクトルで比較。limit=件数（既定10）"},
+  {"en":"Similarity to {value1}","ja":"似ている順: {value1}"}
+]

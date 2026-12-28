@@ -1,0 +1,10 @@
+{
+  "id": "files",
+  "name": "Map files",
+  "description": "Manage files stored with a map. Choose files for file-type tags and keep backups before editing or deleting them.",
+  "version": 1,
+  "dataVersion": 1,
+  "default": true,
+  "requires": [],
+  "permissions": []
+}

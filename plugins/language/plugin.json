@@ -1,0 +1,9 @@
+{
+  "id": "language",
+  "name": "Display language",
+  "description": "Switch the display language from the toolbar: Japanese, English, or the language of the computer.",
+  "version": 1,
+  "default": true,
+  "requires": [],
+  "permissions": []
+}

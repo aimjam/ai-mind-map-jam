@@ -1,0 +1,11 @@
+{
+  "id": "refs",
+  "name": "References",
+  "description": "Link files and folders to the map so AI can read the sources, instructions, or skills assigned to each reference.",
+  "version": 1,
+  "dataVersion": 1,
+  "default": true,
+  "viewWindow": false,
+  "requires": [],
+  "permissions": []
+}

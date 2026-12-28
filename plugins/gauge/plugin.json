@@ -1,0 +1,10 @@
+{
+  "id": "gauge",
+  "name": "Value bars",
+  "description": "Show percent and bar tags as values with horizontal bars. Percent bars are full at 100%. Number bars use the largest value for that tag in the map.",
+  "version": 1,
+  "dataVersion": 1,
+  "default": true,
+  "requires": [],
+  "permissions": []
+}

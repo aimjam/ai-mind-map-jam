@@ -1,0 +1,11 @@
+{
+  "id": "runner",
+  "name": "External programs",
+  "description": "Run registered programs and apply their results to the map. A user authorizes each program on this computer. Changes to the file or settings require a new authorization.",
+  "version": 1,
+  "dataVersion": 1,
+  "default": false,
+  "viewWindow": false,
+  "requires": [],
+  "permissions": ["exec", "map-write"]
+}

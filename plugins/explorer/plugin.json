@@ -1,0 +1,12 @@
+{
+  "id": "explorer",
+  "name": "Files view",
+  "description": "Files in the toolbar: lists the files related to the map (references, node links, and internal files), including those in subfolders, so you can search, filter, preview, open, add them as nodes, and ask AI about them.",
+  "version": 1,
+  "dataVersion": 1,
+  "default": true,
+  "requires": [
+    "refs"
+  ],
+  "permissions": []
+}

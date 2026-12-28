@@ -1,0 +1,11 @@
+{
+  "id": "comments",
+  "name": "AI comments",
+  "description": "Draft requests for AI on nodes, groups, tags, or references. Review the drafts before sending them together.",
+  "version": 1,
+  "dataVersion": 1,
+  "default": true,
+  "viewWindow": false,
+  "requires": [],
+  "permissions": []
+}

@@ -1,0 +1,10 @@
+{
+  "id": "memory",
+  "name": "Memory layers",
+  "description": "Archive unused branches in the deep layer (maps/<map name>.data/deep/) to keep the surface light. Nothing is deleted: search and read the branches at any time, or return them to the map. AI can sum up the key points in knowledge nodes while archiving. Adds the Memory tab in the left panel, 🧹 Tidy up in the toolbar, and memory states for nodes.",
+  "version": 1,
+  "dataVersion": 1,
+  "default": true,
+  "requires": [],
+  "permissions": []
+}

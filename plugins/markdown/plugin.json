@@ -1,0 +1,10 @@
+{
+  "id": "markdown",
+  "name": "Markdown",
+  "description": "Render Markdown in a node and preview links to Markdown or text files. Set the display size with Diagram/Width and Diagram/Height.",
+  "version": 1,
+  "dataVersion": 1,
+  "default": true,
+  "requires": [],
+  "permissions": []
+}

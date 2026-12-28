@@ -1,0 +1,17 @@
+{
+  "port": 4518,
+  "openBrowser": true,
+  "language": "auto",
+  "defaultAgent": "claude",
+  "agents": {
+    "claude": { "label": "Claude", "command": "claude" },
+    "codex": { "label": "ChatGPT (Codex)", "command": "codex" },
+    "antigravity": { "label": "Antigravity", "command": "agy" },
+    "shell": { "label": "シェル", "commandWindows": "powershell.exe -NoLogo", "commandUnix": "bash -i", "command": "bash -i" }
+  },
+  "autoCommit": {
+    "enabled": true,
+    "dataIdleSec": 120,
+    "toolIdleSec": 20
+  }
+}

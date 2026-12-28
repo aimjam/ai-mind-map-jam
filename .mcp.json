@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "mindmap": { "command": "node", "args": ["server/mcp.js"] }
+  }
+}

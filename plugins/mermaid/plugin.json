@@ -1,0 +1,9 @@
+{
+  "id": "mermaid",
+  "name": "Mermaid diagrams",
+  "description": "Render Mermaid diagrams in nodes from the Diagram/Type tag. Create flowcharts and timelines from descendant nodes, or use your own Mermaid source.",
+  "version": 1,
+  "default": true,
+  "requires": [],
+  "permissions": []
+}

@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Recovery</title>
+<style>
+  body { font-family: 'Yu Gothic UI', Meiryo, sans-serif; max-width: 860px; margin: 30px auto; padding: 0 16px; color: #1f2937; line-height: 1.7; }
+  h1 { font-size: 20px; } .box { background: #f8fafc; border: 1px solid #dfe3e8; border-radius: 8px; padding: 12px 16px; margin: 14px 0; }
+  .err { background: #fee2e2; border-color: #fca5a5; white-space: pre-wrap; font-family: Consolas, monospace; font-size: 12px; }
+  table { border-collapse: collapse; width: 100%; } td, th { border-bottom: 1px solid #e5e7eb; padding: 6px 8px; text-align: left; font-size: 13px; vertical-align: top; }
+  button { padding: 3px 10px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; cursor: pointer; } button:hover { background: #eff6ff; }
+  .b { font-size: 11px; padding: 0 6px; border-radius: 8px; margin-right: 3px; } .data { background: #dcfce7; } .tool { background: #ffedd5; }
+  #msg { font-weight: bold; color: #047857; }
+</style>
+</head>
+<body>
+<h1 id="heading"></h1>
+<p id="intro"></p>
+<label id="language-label" for="language"></label>
+<select id="language"><option value="auto"></option><option value="ja">日本語</option><option value="en">English</option></select>
+<div class="box" id="status"></div>
+<p id="msg" role="status"></p>
+<p><button id="refresh" type="button"></button>　<a href="/" id="return"></a></p>
+<table id="list"></table>
+<script>
+const words = {
+  ja: {
+    recovery: '復旧ページ', language: '表示言語', auto: '自動',
+    intro: '通常の画面が開かないときも、履歴から以前の状態へ戻せます。復旧した操作も新しい履歴として記録されます。',
+    loading: '状態を確認中…', refresh: '一覧を更新', back: '通常の画面を開く',
+    ok: 'プログラム（コア）は正常に動いています。', browser: '画面側で直近にエラーが記録されています: ',
+    core: 'プログラム（server/core）がエラーで停止しています:', loadError: '取得できませんでした: ',
+    date: '日時', details: '内容', restore: 'この時点へ戻す', data: 'データ', tool: 'ツール', all: '全部',
+    confirm: (scope) => scope + 'をこの時点の状態へ戻します。よろしいですか？',
+    restored: (scope, revision) => scope + 'を ' + revision + ' の時点へ戻しました。通常の画面を開き直してください。',
+    failed: '復旧できませんでした: ',
+  },
+  en: {
+    recovery: 'Recovery', language: 'Display language', auto: 'Automatic',
+    intro: 'Use a checkpoint to recover the map or application if the main screen cannot open. Recovery adds a new checkpoint.',
+    loading: 'Checking the application…', refresh: 'Refresh checkpoints', back: 'Open the main app',
+    ok: 'The application core is running.', browser: 'Recent browser error: ',
+    core: 'The application core stopped:', loadError: 'Could not load checkpoints: ',
+    date: 'Date', details: 'Details', restore: 'Restore this checkpoint', data: 'Map data', tool: 'Application', all: 'Both',
+    confirm: (scope) => 'Restore ' + scope + ' from this checkpoint?',
+    restored: (scope, revision) => 'Restored ' + scope + ' from ' + revision + '. Open the main app again.',
+    failed: 'Recovery failed: ',
+  },
+};
+const $ = (id) => document.getElementById(id);
+const valid = (value) => ['auto', 'ja', 'en'].includes(value);
+const query = new URLSearchParams(location.search).get('language');
+let preference = valid(query) ? query : 'auto';
+let followSaved = !valid(query);
+let uiLocale, text, observed, checkpoints = [], loadError = '';
+function setLanguage() {
+  uiLocale = preference !== 'auto' ? preference : (navigator.languages || [])
+    .map((lang) => lang.toLowerCase().split('-')[0]).find((lang) => lang === 'ja' || lang === 'en') || 'en';
+  text = words[uiLocale];
+  document.documentElement.lang = uiLocale;
+  document.title = text.recovery;
+  $('heading').textContent = text.recovery;
+  $('intro').textContent = text.intro;
+  $('language-label').textContent = text.language;
+  $('language').options[0].textContent = text.auto;
+  $('language').value = preference;
+  $('refresh').textContent = text.refresh;
+  $('return').textContent = text.back;
+}
+function make(tag, content) {
+  const element = document.createElement(tag);
+  if (content !== undefined) element.textContent = content;
+  return element;
+}
+function render() {
+  const status = $('status');
+  const coreOk = observed?.tool?.core === 'ok';
+  const recent = observed?.tool?.clientErrors?.at(-1)?.message;
+  status.className = 'box' + (observed && !coreOk ? ' err' : '');
+  status.textContent = loadError ? text.loadError + loadError : !observed ? text.loading :
+    coreOk ? text.ok + (recent ? ' ' + text.browser + recent : '') : text.core + '\n' + (observed.tool?.coreError || '');
+  const headings = make('tr');
+  headings.append(...[text.date, text.details, text.restore].map((label) => make('th', label)));
+  const body = make('tbody');
+  for (const item of checkpoints) {
+    const row = make('tr');
+    const details = make('td');
+    for (const kind of item.kinds || []) {
+      if (kind !== 'data' && kind !== 'tool') continue;
+      const badge = make('span', text[kind]);
+      badge.className = 'b ' + kind;
+      details.append(badge);
+    }
+    details.append(item.message);
+    const actions = make('td');
+    for (const scope of ['tool', 'data', 'all']) {
+      const button = make('button', text[scope]);
+      button.addEventListener('click', () => restore(item.hash, scope));
+      actions.append(button, ' ');
+    }
+    row.append(make('td', new Date(item.date).toLocaleString(uiLocale)), details, actions);
+    body.append(row);
+  }
+  const head = make('thead');
+  head.append(headings);
+  $('list').replaceChildren(head, body);
+}
+async function callTool(tool, args) {
+  const response = await fetch('/api/call', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tool, args, actor: 'user' }) });
+  const reply = await response.json();
+  if (!response.ok || !reply.ok) throw new Error(reply.error || String(response.status));
+  return reply.result;
+}
+async function load() {
+  try {
+    const response = await fetch('/api/state');
+    if (!response.ok) throw new Error(String(response.status));
+    observed = await response.json();
+    if (followSaved && valid(observed.ui?.language)) {
+      preference = observed.ui.language;
+      setLanguage();
+    }
+    checkpoints = await callTool('git_history', { limit: 60 });
+    loadError = '';
+  } catch (error) { loadError = error.message; }
+  render();
+}
+async function restore(hash, scope) {
+  if (!confirm(text.confirm(text[scope]))) return;
+  try {
+    const result = await callTool('git_restore', { commit: hash, scope });
+    $('msg').textContent = result.restored ? text.restored(text[scope], result.to) : result.reason;
+  } catch (error) { $('msg').textContent = text.failed + error.message; }
+  setTimeout(load, 500);
+}
+$('language').addEventListener('change', (event) => {
+  preference = event.target.value;
+  followSaved = false;
+  setLanguage();
+  render();
+});
+$('refresh').addEventListener('click', load);
+setLanguage();
+render();
+load();
+</script>
+</body>
+</html>

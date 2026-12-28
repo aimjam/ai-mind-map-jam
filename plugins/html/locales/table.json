@@ -1,0 +1,20 @@
+[
+  {"en":"HTML viewer","ja":"HTMLビューアー"},
+  {"en":"Render the content of Diagram/HTML or a map file in an isolated frame. The frame can read this branch and make allowed edits during user interaction.","ja":"ノードのタグ「図/HTML」の HTML（そのまま書くか、maps/<マップ名>.data/html/ のファイル名）を、ノードの中の隔離した枠で動かす。HTML はそのノードと子孫のデータを読み、枠の中を操作したときだけタグの値などを書ける（取り消せる）。外部との通信はできない"},
+  {"en":"HTML for {name}","ja":"「図/HTML」の表示（{name}）"},
+  {"en":"Read an HTML file within this map's internal files.","ja":"maps/<マップ名>.data/ の HTML ファイルを読む（HTMLビューアーの画面の部分が使う）。file=置き場からの道筋"},
+  {"en":"Read the modification time of an internal HTML file.","ja":"HTML ファイルの更新時刻（書き換わったら画面が読み直す）。files=ファイル名の一覧"},
+  {"en":"HTML viewer ({value1}): {value2}","ja":"HTMLビューアー（{value1}）: {value2}"},
+  {"en":"The map can change only after you interact with this frame","ja":"マップを書き換えられるのは、枠の中を操作したときだけです"},
+  {"en":"The HTML viewer cannot use {value1}. Allowed: {value2}","ja":"HTML から使えないツールです: {value1}（使えるのは {value2}）"},
+  {"en":"Changes apply only to this diagram node and its descendants","ja":"書き換えられるのは、この図のノードとその子孫だけです"},
+  {"en":"Too many changes (up to 30 per 10 seconds)","ja":"書き換えが多すぎます（10秒に30回まで）"},
+  {"en":"Could not apply the change","ja":"書き換えられませんでした"},
+  {"en":"Could not read HTML: ","ja":"HTML を読めません: "},
+  {"en":"HTML to display in this node. Enter HTML directly, or use a map file path with a File tag.","ja":"ノードの中で動かす HTML（そのまま書く。型を「ファイル」にしたマップでは置き場のファイル名）"},
+  {"en":"Height of the HTML or Markdown frame in pixels","ja":"HTML・Markdown の枠の高さ px"},
+  {"en":"Frame width in pixels. Drag the lower-right corner to resize.","ja":"枠の幅 px（右下の角のドラッグでも変わる）"},
+  {"en":"Put HTML files under maps/<map-name>.data/: {value1}","ja":"HTML のファイルは maps/<マップ名>.data/ の中に置いてください: {value1}"},
+  {"en":"File not found: maps/{value1}.data/{value2}. Check Internal files in the References tab.","ja":"ファイルが見つかりません: maps/{value1}.data/{value2}（左パネルの「資料」タブの「内部ファイル」で確かめられます）"},
+  {"en":"HTML file exceeds the 2 MB limit","ja":"HTML のファイルが大きすぎます（2MB まで）"}
+]

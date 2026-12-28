@@ -1,0 +1,10 @@
+{
+  "id": "html",
+  "name": "HTML viewer",
+  "description": "Render the content of Diagram/HTML or a map file in an isolated frame. The frame can read this branch and make allowed edits during user interaction.",
+  "version": 1,
+  "dataVersion": 1,
+  "default": true,
+  "requires": [],
+  "permissions": []
+}

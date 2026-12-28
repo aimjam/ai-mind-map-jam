@@ -1,0 +1,9 @@
+{
+  "id": "overview",
+  "name": "Overview",
+  "description": "Show the whole map and its current viewport. Drag the frame to pan the map.",
+  "version": 1,
+  "default": true,
+  "requires": [],
+  "permissions": []
+}

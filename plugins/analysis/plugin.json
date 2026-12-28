@@ -1,0 +1,9 @@
+{
+  "id": "analysis",
+  "name": "Branch analysis",
+  "description": "Filter branches by tag counts and see how values are distributed across descendant nodes.",
+  "version": 1,
+  "default": true,
+  "requires": [],
+  "permissions": []
+}

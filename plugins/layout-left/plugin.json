@@ -1,0 +1,9 @@
+{
+  "id": "layout-left",
+  "name": "Left-facing tree",
+  "description": "Spread branches to the left. This layout is available in the toolbar.",
+  "version": 1,
+  "default": true,
+  "requires": [],
+  "permissions": []
+}

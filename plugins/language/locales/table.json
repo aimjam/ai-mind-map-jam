@@ -1,0 +1,11 @@
+[
+  {"en":"Display language","ja":"表示言語"},
+  {"en":"Switch the display language from the toolbar: Japanese, English, or the language of the computer.","ja":"画面の言葉（日本語・英語・パソコンの設定に合わせる）を、ツールバーで切り替えます。"},
+  {"en":"Automatic","ja":"自動（パソコンの設定）"},
+  {"en":"日本語","ja":"日本語"},
+  {"en":"English","ja":"English"},
+  {"en":"Language setting saved","ja":"表示言語を保存しました"},
+  {"en":"Change display language","ja":"表示言語を切り替える"},
+  {"en":"Save the node you are editing and switch the display language?","ja":"編集中のノードを保存して、表示言語を切り替えますか？"},
+  {"en":"Save and switch","ja":"保存して切替"}
+]

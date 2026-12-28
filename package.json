@@ -1,0 +1,27 @@
+{
+  "name": "mindmap",
+  "version": "0.1.0",
+  "description": "Local mind map that you and AI agents (Claude Code, Codex, Antigravity) edit together",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node server/kernel.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@xterm/addon-fit": "^0.10.0",
+    "@xterm/addon-unicode11": "^0.8.0",
+    "@xterm/xterm": "^5.5.0",
+    "ws": "^8.18.0"
+  },
+  "optionalDependencies": {
+    "node-pty": "^1.1.0"
+  },
+  "devDependencies": {
+    "acorn": "8.19.0",
+    "acorn-walk": "8.3.5",
+    "playwright": "1.61.1"
+  }
+}

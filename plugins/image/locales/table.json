@@ -1,0 +1,5 @@
+[
+  {"en":"Pinned images","ja":"ピン止めした画像"},
+  {"en":"Show a linked image under its node when pinned. The full-size viewer is available from the image link.","ja":"リンクが画像のノードでピン止めすると、文字の下に画像を出す（画面に見えたら後から読み込む）。OFF のマップではノードに画像を出さない（🖼 から大きく表示はできる）"},
+  {"en":"Pinned image. Click to enlarge or drag the bottom-right corner to resize.","ja":"ピン止めした画像（クリックで大きく表示。右下の角のドラッグで大きさを変えられます）"}
+]

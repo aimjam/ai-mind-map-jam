@@ -1,0 +1,13 @@
+{
+  "name": "AI Mind Map Jam",
+  "short": "AimJam",
+  "reading": {
+    "ja": "エイムジャム",
+    "en": "aim jam"
+  },
+  "tagline": {
+    "ja": "AIと一緒に作るマインドマップ",
+    "en": "The mind map you build with AI"
+  },
+  "repository": "aimjam/ai-mind-map-jam"
+}

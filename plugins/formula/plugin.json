@@ -1,0 +1,9 @@
+{
+  "id": "formula",
+  "name": "Formulas",
+  "description": "Start a tag value with = to calculate a result for that node. Formula suggestions appear as you type, and results appear with a Σ.",
+  "version": 1,
+  "default": true,
+  "requires": [],
+  "permissions": []
+}

@@ -1,0 +1,18 @@
+[
+  {"en":"Overview","ja":"全体図"},
+  {"en":"Show the whole map and its current viewport. Drag the frame to pan the map.","ja":"マップ画面を分割して、片方にマップ全体の縮小図を出す（今見ている範囲を枠で表示。枠のドラッグで移動）。ツールバーの「全体図」ボタン"},
+  {"en":"Fit","ja":"全体"},
+  {"en":"Position","ja":"位置"},
+  {"en":"Close overview","ja":"全体図を閉じる"},
+  {"en":"Drag to resize overview","ja":"ドラッグで全体図の大きさを変える"},
+  {"en":"Show overview on the right","ja":"右に全体図を出す（左右に分割）"},
+  {"en":"Show overview on the left","ja":"左に全体図を出す（左右に分割）"},
+  {"en":"Show overview at the bottom","ja":"下に全体図を出す（上下に分割）"},
+  {"en":"Show overview at the top","ja":"上に全体図を出す（上下に分割）"},
+  {"en":"Enable to draw simple boxes and lines with text visible when zoomed in. Disable to mirror the full map, which can slow edits on large maps.","ja":"ON: 本体の画面を写し取らず、ノードを四角・線で軽く描きます（文字は拡大したときだけ）。OFF: 本体の画面をそのまま縮小して写します（大きなマップでは編集のたびに重くなります）"},
+  {"en":" Use fast overview rendering","ja":" 全体図を高速で描く"},
+  {"en":"Fit the entire map in the overview. You can also double-click an empty area.","ja":"全体図をマップ全体が収まる表示に戻す（全体図の空いた所をダブルクリックでも同じ）"},
+  {"en":"Change the position of the overview","ja":"全体図を出す位置を変える"},
+  {"en":"Overview: Click or drag the frame to pan the map. Click a node to select it. Scroll to move vertically, right-drag or Shift+scroll to pan the overview, and Ctrl+scroll to zoom.","ja":"全体図: 枠のドラッグやクリックで本体の表示位置を移動（端へ寄せると全体図も動く）／ノードをクリックで選択／ホイールで青枠と本体を上下に移動／右ドラッグで全体図を移動／Shift+ホイールで全体図を左右に移動／Ctrl+ホイールで全体図を拡大・縮小"},
+  {"en":"Fit the entire map in the overview","ja":"全体図にマップ全体を収める"}
+]

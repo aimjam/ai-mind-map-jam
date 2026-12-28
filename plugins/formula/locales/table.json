@@ -1,0 +1,5 @@
+[
+  {"en":"Formulas","ja":"計算式"},
+  {"en":"Start a tag value with = to calculate a result for that node. Formula suggestions appear as you type, and results appear with a Σ.","ja":"タグの値を「=」で始めると、そのノードだけの計算式になる（例 =合計(子孫, [工数])）。札に Σ 付きで結果を出し、入力欄に式の候補を出す。AI は get_node の plugins.formula.calcTags で結果を読める。OFF のマップでは、式はただの文字として表示する"},
+  {"en":"Recalculate formulas for the current map and save computed values and errors.","ja":"マップ全体の計算式を計算し直し、結果をノードの meta.calc（計算済みの値）に保存する（自動処理が呼ぶ。式は変えない）"}
+]

@@ -1,0 +1,68 @@
+# Claude answers new reports. It is off until the repository variable ISSUE_REPLY is set to "on".
+# "draft" holds the Claude credential but cannot write to GitHub, and Claude gets no tools there.
+# "post" can write to issues but has no credential, and posts only what passes the checks in issue-reply.mjs.
+name: Reply to issues
+
+on:
+  issues:
+    types: [opened]
+  issue_comment:
+    types: [created]
+
+permissions: {}
+
+concurrency:
+  group: issue-reply-${{ github.event.issue.number }}
+
+jobs:
+  draft:
+    if: >-
+      vars.ISSUE_REPLY == 'on' && !github.event.issue.pull_request && github.event.sender.type != 'Bot' &&
+      (github.event_name == 'issues' || github.event.comment.user.id == github.event.issue.user.id)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+      issues: read
+    outputs:
+      decision: ${{ steps.draft.outputs.decision }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Install Claude Code
+        run: npm install --global --no-audit --no-fund @anthropic-ai/claude-code@2.1.356
+      - name: Draft a reply
+        id: draft
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: node .github/scripts/issue-reply.mjs draft
+
+  post:
+    needs: draft
+    if: needs.draft.outputs.decision != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Post the reply
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DECISION: ${{ needs.draft.outputs.decision }}
+        run: node .github/scripts/issue-reply.mjs post

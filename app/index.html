@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mind map</title>
+  <link rel="stylesheet" href="/vendor/xterm/css/xterm.css">
+  <link rel="stylesheet" href="/app/style.css">
+</head>
+<body>
+  <header id="toolbar" data-area="toolbar"></header>
+  <div id="banner" data-area="banner"></div>
+  <main>
+    <aside id="left" data-area="left"></aside>
+    <div class="splitter" id="split-left"></div>
+    <section id="stage" data-area="stage" tabindex="0"></section>
+    <div class="splitter" id="split-insp"></div>
+    <aside id="inspector" data-area="inspector"></aside>
+    <div class="splitter" id="split-ai"></div>
+    <aside id="ai" data-area="terminal"></aside>
+  </main>
+  <div id="toasts" data-area="notice"></div>
+  <script src="/vendor/xterm/lib/xterm.js"></script>
+  <script src="/vendor/xterm-fit/lib/addon-fit.js"></script>
+  <script type="module" src="/app/main.js"></script>
+  <script>
+    // Guidance and automatic recovery if main.js is too broken to load.
+    // If the program cannot start, the usual reload after changes (core.js) does not work either.
+    // This part therefore connects to the server by itself and reloads when the program is saved, which may have
+    // fixed it.
+    // It also remembers why the start failed (message, file, line) and reports it, so that an AI agent can fix it
+    var lastErr = '';
+    window.addEventListener('error', function (e) {
+      if (e.message) lastErr = e.message + (e.filename ? '（' + e.filename.replace(location.origin, '') + ':' + e.lineno + '）' : '');
+      if (e.target && e.target.tagName === 'SCRIPT') showFatal();
+    }, true);
+    window.addEventListener('unhandledrejection', function (e) { var r = e.reason; if (r) lastErr = String(r.message || r) + (r.stack ? '\n' + String(r.stack).split('\n').slice(0, 3).join('\n') : ''); });
+    // If loading stops midway, for example on a syntax error, a screen that is still missing after 6 seconds also
+    // counts as a failed start. The AI-only window (?window=ai) has no toolbar, so check its AI panel
+    setTimeout(function () { if (!document.getElementById(/[?&]window=ai\b/.test(location.search) ? 'ai' : 'toolbar').children.length) showFatal(); }, 6000);
+    function showFatal() {
+      if (document.getElementById('fatal')) return;
+      var d = document.createElement('div'); d.id = 'fatal';
+      document.body.appendChild(d);
+      var pref = 'auto', manual = false;
+      var words = {
+        ja: ['画面のプログラムを読み込めませんでした。', 'プログラムが直ると、この画面は自動で読み直します。', '復旧ページ', '表示言語', '自動'],
+        en: ['The application screen could not load.', 'This page reloads after the application is repaired.', 'Recovery', 'Display language', 'Automatic']
+      };
+      function render() {
+        var locale = pref;
+        if (locale === 'auto') locale = (navigator.languages || []).map(function (x) { return x.toLowerCase().split('-')[0]; })
+          .find(function (x) { return x === 'ja' || x === 'en'; }) || 'en';
+        var copy = words[locale];
+        document.documentElement.lang = locale;
+        var title = document.createElement('p'); title.textContent = copy[0]; title.setAttribute('role', 'alert');
+        var help = document.createElement('p'); help.textContent = copy[1];
+        var link = document.createElement('a'); link.href = '/recovery?language=' + pref; link.target = '_blank'; link.rel = 'noopener'; link.textContent = copy[2];
+        var select = document.createElement('select'); select.setAttribute('aria-label', copy[3]);
+        [['auto', copy[4]], ['ja', '日本語'], ['en', 'English']].forEach(function (entry) {
+          var option = document.createElement('option'); option.value = entry[0]; option.textContent = entry[1];
+          select.append(option);
+        });
+        select.value = pref;
+        select.onchange = function () { manual = true; pref = select.value; render(); };
+        d.replaceChildren(title, help, link, document.createTextNode(' '), select);
+      }
+      render();
+      fetch('/api/state').then(function (response) { return response.json(); }).then(function (state) {
+        var setting = state.ui && state.ui.language;
+        if (!manual && ['auto', 'ja', 'en'].includes(setting)) { pref = setting; render(); }
+      }).catch(function () {});
+      watchForFix(function () { return words[document.documentElement.lang][0]; });
+    }
+    function watchForFix(failureMessage) {
+      var greeted = false, reported = false;
+      (function open() {
+        var ws;
+        try { ws = new WebSocket('ws://' + location.host + '/ws'); } catch (e) { setTimeout(open, 3000); return; }
+        ws.onopen = function () {
+          // Report it once as a browser error, so that AI agents notice the failed start too
+          if (!reported) { reported = true; ws.send(JSON.stringify({ type: 'client_error', message: failureMessage() + (lastErr ? ': ' + lastErr : ''), stack: lastErr })); }
+        };
+        ws.onmessage = function (ev) {
+          var m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+          if (m.type === 'reload') location.reload(); // The program was saved
+          else if (m.type === 'hello') { if (greeted) location.reload(); greeted = true; } // The server restarted
+        };
+        ws.onclose = function () { setTimeout(open, 2000); }; // If the server is down, wait until it can be reached
+      })();
+    }
+  </script>
+</body>
+</html>
