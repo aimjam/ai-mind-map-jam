@@ -20,6 +20,21 @@ Maps are saved on your computer. When you ask an AI for help, the content it nee
 
 ![A map with diagrams, calculations, and a table inside its nodes](docs/images/features.en.png)
 
+## See it at work
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="https://github.com/aimjam/ai-mind-map-jam/raw/main/docs/gallery/comment-together.gif" alt="Three comments on a launch plan are sent together, and the AI edits two nodes and answers one question"><br><b>Comment on several nodes, send them together</b><br>The AI edits where you said Edit, and only answers where you said Ask.</td>
+<td width="50%" valign="top"><img src="https://github.com/aimjam/ai-mind-map-jam/raw/main/docs/gallery/change-the-app.gif" alt="Claude Code is asked to show the days left on nodes, and labels such as 9 days left appear on the map"><br><b>Ask for a feature, and the app gets it</b><br>Claude Code writes the extension. There is no build step.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="https://github.com/aimjam/ai-mind-map-jam/raw/main/docs/gallery/notes-to-map.gif" alt="Notes about e-bikes are linked to an empty map, and the AI turns them into a map with four branches"><br><b>Turn your notes into a map</b><br>The AI follows your rules file, reads your notes, and builds the map.</td>
+<td width="50%" valign="top"><img src="https://github.com/aimjam/ai-mind-map-jam/raw/main/docs/gallery/live-diagram.gif" alt="A node is added beside a flowchart, and the flowchart gains a box"><br><b>Diagrams that follow your nodes</b><br>The flowchart is drawn from ordinary nodes and changes with them.</td>
+</tr>
+</table>
+
+**[See the gallery: 10 videos and 20 pictures](https://github.com/aimjam/ai-mind-map-jam/blob/main/docs/GALLERY.md)** of undoing the AI’s edits, table and outline views, Gantt charts, formulas, themes, and more.
+
 ## Who it is for
 
 - People who use AI command-line tools and lose sight of the whole in a long chat

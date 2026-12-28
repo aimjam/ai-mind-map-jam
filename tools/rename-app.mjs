@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 export const brandFile = 'shared/brand.json';
-const documents = ['README.md', 'docs/CONCEPT.md', 'site/index.html'];
+const documents = ['README.md', 'docs/CONCEPT.md', 'docs/GALLERY.md', 'site/index.html', 'site/gallery.html'];
 /** Records of the past, which keep the earlier name. The last ones exist only in a personal copy. */
 const records = ['docs/CHANGELOG.md', 'maps', 'docs/sync-state.json', 'docs/I18N_DESIGN.md'];
 

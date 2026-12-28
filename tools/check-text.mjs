@@ -24,7 +24,7 @@ const japaneseFiles = new Set([
 ]);
 const skipped = /\/(?:locales|vendor)\//;
 /** Further files that people see on GitHub. A personal copy may have them in another language. */
-const publicFiles = ['README.md', 'docs/CONCEPT.md', 'start.bat', 'start.sh', 'config.json', '.github/CONTRIBUTING.md', '.github/SECURITY.md', '.github/ISSUE_TEMPLATE/bug.yml',
+const publicFiles = ['README.md', 'docs/CONCEPT.md', 'docs/GALLERY.md', 'start.bat', 'start.sh', 'config.json', '.github/CONTRIBUTING.md', '.github/SECURITY.md', '.github/ISSUE_TEMPLATE/bug.yml',
   '.github/ISSUE_TEMPLATE/suggestion.yml', '.github/ISSUE_TEMPLATE/config.yml', '.github/workflows/issue-reply.yml', '.github/scripts/issue-reply.mjs'];
 /** Developer documents. Japanese names used as data may appear only in code spans and blocks. */
 const documents = ['AGENTS.md', 'CLAUDE.md', 'GEMINI.md', 'docs/CHANGELOG.md', 'docs/DATA_FORMAT.md', 'docs/EXTERNAL_AGENT.md', 'docs/UI_RULES.md', 'plugins/README.md', 'plugins/runner/README.md'];

@@ -1,0 +1,131 @@
+# Gallery
+
+Ten videos and twenty pictures of AI Mind Map Jam. All pictures and videos show the real app (version 0.1.1) with Claude Code as the AI. The maps, names, and notes are invented. In the videos, the time spent waiting for the AI is shortened.
+
+The videos play here as animated pictures. To pause them or see them larger, open the [gallery on the guide site](https://aimjam.github.io/ai-mind-map-jam/gallery.html).
+
+**Videos:** [Comment on several nodes, send them together](#comment-on-several-nodes-send-them-together) · [See what the AI changed, and take it back](#see-what-the-ai-changed-and-take-it-back) · [Ask for a feature, and the app gets it](#ask-for-a-feature-and-the-app-gets-it) · [Point at a button to change it](#point-at-a-button-to-change-it) · [Turn your notes into a map](#turn-your-notes-into-a-map) · [Settle a question, keep the answer](#settle-a-question-keep-the-answer) · [Diagrams that follow your nodes](#diagrams-that-follow-your-nodes) · [One map, three views](#one-map-three-views) · [Filter and arrange without moving anything](#filter-and-arrange-without-moving-anything) · [Build a map without the mouse](#build-a-map-without-the-mouse)
+
+**Pictures:** [Work with your AI](#work-with-your-ai) · [See the same map your way](#see-the-same-map-your-way) · [Nodes that hold more than text](#nodes-that-hold-more-than-text) · [Everyday tools](#everyday-tools)
+
+## Comment on several nodes, send them together
+
+Mark each comment Ask or Edit. The AI edits where you said Edit, and only answers where you said Ask.
+
+![Three comments on a launch plan are sent together. The AI adds a draft and four steps, and answers the question in the terminal](gallery/comment-together.gif)
+
+## See what the AI changed, and take it back
+
+Filter the map by who updated each node. Ctrl+Z undoes the AI’s edits just like your own, and Ctrl+Y brings them back.
+
+![The map is filtered to the nodes the AI updated. Then Ctrl+Z removes the added nodes and Ctrl+Y restores them](gallery/trace-and-undo.gif)
+
+## Ask for a feature, and the app gets it
+
+Claude Code reads the extension guide in the folder and writes a new extension. It took a minute and a half, and there is no build step.
+
+![Claude Code is asked to show the days left on nodes, and labels such as 9 days left appear on the map](gallery/change-the-app.gif)
+
+## Point at a button to change it
+
+Comments work on the screen itself, too. The AI gets the exact place, offers choices, and then changes the app.
+
+![A comment on the Tidy up button asks for light green. The AI offers three choices, and then the button turns green](gallery/point-at-screen.gif)
+
+## Turn your notes into a map
+
+Link files and say what each one is for. The AI follows your rules file, reads your notes, and builds the map.
+
+![Notes about e-bikes are linked to an empty map, and the AI turns them into a map with four branches](gallery/notes-to-map.gif)
+
+## Settle a question, keep the answer
+
+The AI sums up a finished branch as one knowledge node. The originals move to the archive, and nothing is deleted.
+
+![A branch comparing motors becomes one node with a short note, and the Memory tab shows the archived branch](gallery/archive.gif)
+
+## Diagrams that follow your nodes
+
+The flowchart is drawn from ordinary nodes. Add one or change its status, and the diagram changes with it.
+
+![A node is added beside a flowchart, and the flowchart gains a box, which then changes color with its status](gallery/live-diagram.gif)
+
+## One map, three views
+
+The same nodes as a map, an outline, or a table. A change in one view appears in all of them.
+
+![A launch plan is shown as a map, an outline, and a table. A name edited in the table changes on the map](gallery/three-views.gif)
+
+## Filter and arrange without moving anything
+
+Click a value to see only what matches, or group the nodes by status or by week. Your own order stays as it was.
+
+![The map is filtered to tasks in progress, then grouped by status and by week, and then returns to its own order](gallery/filter-arrange.gif)
+
+## Build a map without the mouse
+
+Tab adds a child and Enter adds a sibling. Undo and redo cover every step.
+
+![A map about a pottery class is typed in with the keyboard only](gallery/keyboard.gif)
+
+## Work with your AI
+
+<table>
+<tr>
+<td width="50%" valign="top"><a href="gallery/comments.png"><img src="gallery/comments.png" alt="The comment window over a map, with a request and preset comments"></a><br><b>Comments for AI</b><br>Write your own request or pick a preset. Drafts stay on their nodes until you send them.</td>
+<td width="50%" valign="top"><a href="gallery/review.png"><img src="gallery/review.png" alt="The window that lists the draft comments before they are sent"></a><br><b>Review before sending</b><br>Check all drafts in one place, and add an overall instruction.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="gallery/history.png"><img src="gallery/history.png" alt="The History tab with checkpoints, and the details of a node with its earlier and new text"></a><br><b>History of every change</b><br>See what a node said before and who changed it. Go back to an earlier checkpoint of the maps, the app, or both.</td>
+<td width="50%" valign="top"><a href="gallery/refs.png"><img src="gallery/refs.png" alt="The References tab with a rules file and source files beside a map"></a><br><b>References with a purpose</b><br>Tell the AI which file holds the rules and which ones are material.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="gallery/recall.png"><img src="gallery/recall.png" alt="Nodes related to the selected node are highlighted, and the others are dimmed"></a><br><b>Recall</b><br>Find the nodes close to the selected one, within a period you choose.</td>
+<td width="50%" valign="top"><a href="gallery/knowledge.png"><img src="gallery/knowledge.png" alt="A knowledge node with a pinned note, and the Memory tab on the left"></a><br><b>Knowledge that keeps its sources</b><br>One node holds the decision and links back to the archived originals.</td>
+</tr>
+</table>
+
+## See the same map your way
+
+<table>
+<tr>
+<td width="50%" valign="top"><a href="gallery/outline.png"><img src="gallery/outline.png" alt="The outline view with the details of the selected node"></a><br><b>Outline</b><br>Read and edit the map as a nested list, with the details beside it.</td>
+<td width="50%" valign="top"><a href="gallery/table.png"><img src="gallery/table.png" alt="The table view with hours, owners, status, and dates"></a><br><b>Table</b><br>Edit tags like cells, and sort by any column.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="gallery/analysis.png"><img src="gallery/analysis.png" alt="A window with the breakdown of a branch by status, and bars below the branches"></a><br><b>Branch analysis</b><br>Bars show how the work is spread. Click a value to filter by it.</td>
+<td width="50%" valign="top"><a href="gallery/groups.png"><img src="gallery/groups.png" alt="A checkout redesign with a boundary, a summary bracket, and a relation line"></a><br><b>Groups and relations</b><br>Put a boundary around nodes, sum them up with a bracket, or link two of them.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="gallery/layouts.png"><img src="gallery/layouts.png" alt="The same map in four layouts"></a><br><b>Layouts</b><br>Both sides, to the right, top-down, or to the left. This picture combines four screenshots.</td>
+<td width="50%" valign="top"><a href="gallery/themes.png"><img src="gallery/themes.png" alt="The same map in four themes"></a><br><b>Themes</b><br>Dark, sepia, blue, and green, besides light. This picture combines four screenshots.</td>
+</tr>
+</table>
+
+## Nodes that hold more than text
+
+<table>
+<tr>
+<td width="50%" valign="top"><a href="gallery/diagrams.png"><img src="gallery/diagrams.png" alt="A flowchart of release steps and a pie chart of work by status inside nodes"></a><br><b>Flowcharts and pie charts</b><br>Drawn from the nodes below, and colored by their tags.</td>
+<td width="50%" valign="top"><a href="gallery/gantt.png"><img src="gallery/gantt.png" alt="A Gantt chart of a launch plan inside a node"></a><br><b>Gantt charts</b><br>Drawn from the start and end dates of the tasks.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="gallery/formulas.png"><img src="gallery/formulas.png" alt="A trip plan with costs as bars, calculated totals, and a formatted day plan"></a><br><b>Tags that calculate</b><br>Totals and averages work as in a spreadsheet, and numbers can appear as bars.</td>
+<td width="50%" valign="top"><a href="gallery/html.png"><img src="gallery/html.png" alt="A practice log with clickable bars inside a node"></a><br><b>Interactive HTML</b><br>Small tools inside a node can read and change the nodes below it.</td>
+</tr>
+</table>
+
+## Everyday tools
+
+<table>
+<tr>
+<td width="50%" valign="top"><a href="gallery/palette.png"><img src="gallery/palette.png" alt="The command window with the results for tag"></a><br><b>Every command by name</b><br>Press Ctrl+P and type a few letters.</td>
+<td width="50%" valign="top"><a href="gallery/files.png"><img src="gallery/files.png" alt="The Files view with the linked files of a map"></a><br><b>Files view</b><br>See all files related to the map in one list.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="gallery/manager.png"><img src="gallery/manager.png" alt="The Map manager with a list of maps"></a><br><b>Map manager</b><br>Rename, duplicate, import, or restore maps.</td>
+<td width="50%" valign="top"><a href="gallery/windows.png"><img src="gallery/windows.png" alt="A view-only window with another map in front of the main window"></a><br><b>Several windows</b><br>Keep another map open beside the one you edit. This picture combines two screenshots.</td>
+</tr>
+</table>
+
+[Back to the README](../README.md)
