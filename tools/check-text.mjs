@@ -183,9 +183,7 @@ export function auditPairs(root) {
   const compare = (file, ja, en) => {
     for (const name of new Set([...ja, ...en])) if (!ja.includes(name) || !en.includes(name)) issues.push({ type: 'missing-pair', file, text: name });
   };
-  const headings = (file) => read(file).replace(/^```[\s\S]*?^```/gm, '').match(/^#+ /gm).map((mark, index) => index + ' ' + mark.trim());
   const shared = !isPersonal(root);
-  if (shared) compare('README.md', headings('README.md'), headings('README.en.md'));
   for (const file of shared ? ['start.sh', 'start.bat'] : []) {
     const hint = /^\s*(?:#|rem) i18n: (\w+)\.(ja|en|both)$/, lines = read(file).split('\n'), found = { ja: [], en: [] };
     for (const [index, line] of lines.entries()) {

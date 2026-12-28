@@ -2,264 +2,157 @@
 
 <img src="docs/images/logo.png" alt="AI Mind Map Jam" width="420">
 
-[English](README.en.md)
+**The mind map you build with AI. One map. Two minds.**
 
-**AIと一緒に作るマインドマップ。1枚のマップに、2つの頭脳。**
+AI Mind Map Jam (AimJam for short) is a free, open-source mind map that AI agents can run, and even rebuild. Your usual AI command-line tool, such as Claude Code or Codex, runs right beside the map. It lays out its thinking where you can grasp it at a glance. You point, comment, and correct, and it knows which part you mean.
 
-AI Mind Map Jam（略して AimJam、エイムジャム）は、AIエージェントが動かし、作り替えることもできる、無料でオープンソースのマインドマップです。Claude Code や Codex など、ふだん使っているAIのCLIを、マップのすぐ横で動かします。AIは考えを、ひと目で分かるマップに広げます。あなたは気になる所を指して、コメントし、直します。どこの話かは、AIに伝わっています。
+![Asking the AI to expand the selected node in order of preparation, and the AI adding five nodes](docs/images/demo.en.gif)
 
-![ノードを選んで「準備の順に詳しくして」と頼むと、AIが5つのノードを加える](docs/images/demo.ja.gif)
+This is the real app, with Claude Code running on the right. The time spent waiting for the AI is shortened.
 
-実際の画面です。右側では Claude Code が動いています。AIの待ち時間は短くしてあります。
+- **Just say “expand this.”** The AI knows which node you selected and what you just did, so you do not have to describe where to look.
+- **AI edits work like your own.** They appear on the same map, Ctrl+Z undoes them, and the history shows who changed what and when.
+- **Comment, then send.** Leave comments on nodes, tags, files, or even buttons on the screen, mark each one Ask, Edit, or Check, and send them together. Your words are kept apart from the map’s contents.
+- **The app can change, too.** Ask for “turn nodes red when the due date is near,” and the AI edits the app’s own code. If it does not work out, go back through the history.
+- **Free in price, in limits, and in shape.** There is no paid tier, account, or AI credit. The MIT license lets you turn it into the mind map that fits you. Your AI service has its own charges.
 
-- **「これを詳しく」で通じます。** AIは、あなたが選んでいるノードや直前の操作を把握しています。場所を説明する必要はありません。
-- **AIの変更も、自分の変更と同じです。** 同じマップをその場で書き換え、`Ctrl+Z` で戻せます。誰がいつ変えたかも残ります。
-- **コメントを付けて、まとめて送れます。** ノード、タグ、ファイル、画面のボタンにもコメントできます。それぞれに質問・変更・確認の印を付けて、一度に送れます。あなたの指示とマップの中身は、分けてAIに渡します。
-- **ツール自体も変えられます。** 「期限が近いノードを赤くして」と頼むと、AIがこのツールのプログラムを直します。うまくいかなければ、履歴から戻せます。
-- **料金も、制限も、形も自由です。** 有料プラン、会員登録、AIの利用枠はありません。MITライセンスなので、自分に合うマインドマップに作り替えられます。AIのサービスの料金は別にかかります。
+Maps are saved on your computer. When you ask an AI for help, the content it needs is sent to that AI service. You can also use the app as an ordinary mind map without any AI.
 
-マップは自分のパソコンに保存されます。AIに頼んだときは、必要な内容がそのAIのサービスへ送られます。AIを使わず、ふつうのマインドマップとしても使えます。
+![A map with diagrams, calculations, and a table inside its nodes](docs/images/features.en.png)
 
-![図・計算・表をノードの中に出したマップ](docs/images/features.ja.png)
+## Who it is for
 
-## こんな人に
+- People who use AI command-line tools and lose sight of the whole in a long chat
+- People who explore and organize ideas for planning, research, or writing
+- Mind map fans who would rather ask their AI for a feature than wait for it
 
-- AIのCLIを使っていて、会話だけでは全体が見えにくいと感じる人
-- 企画・調査・執筆などで、考えを広げて整理したい人
-- マインドマップが好きで、欲しい機能を待つより、AIに頼んで作りたい人
+## About this project
 
-## このプロジェクトについて
+This project explores a way of working in which people and AI use the same tools on equal terms. The mind map is its first subject. The design is open so that people building other systems can learn from it. Read [the ideas behind AimJam](docs/CONCEPT.md) for details.
 
-人とAIが同じ道具を対等に使う、という形を試しているプロジェクトです。マインドマップは、その最初の題材です。しくみは、ほかのシステムを作る人にも参考にしてもらえるよう公開しています。くわしくは [AimJam の考え方](docs/CONCEPT.ja.md) をお読みください。
+## Requirements
 
-## 必要なもの
+Install Node.js 24.23.0 (LTS) and Git. Choose an AI command-line tool if you want AI assistance. You can edit maps without signing in to an AI service.
 
-| ソフト | 用途 | 入手先 |
-|---|---|---|
-| Node.js 24.23.0（LTS版） | ツール本体の実行 | https://nodejs.org/ |
-| Git for Windows | 履歴の保存と復元 | https://git-scm.com/ |
-| AIのCLI（使うものだけ） | AIとの対話 | 下記 |
+## Start and stop
 
-AIのCLIのインストール（コマンドプロンプトまたは PowerShell で実行。それぞれ初回にログインが必要です）:
+1. Extract the archive into a folder you control.
+2. On Windows, run `start.bat`. On macOS or Linux, run `./start.sh` from the app folder.
+3. The first run installs the dependencies in the lockfile. Open `http://localhost:4518` if your browser does not open automatically.
+4. Choose **Automatic**, **Japanese**, or **English** in the toolbar. The preference is saved locally.
 
-```bash
-npm install -g @anthropic-ai/claude-code
-```
+Press Ctrl+C in the terminal that started the app to stop it. Start it again with the same script.
 
-```bash
-npm install -g @openai/codex
-```
+## Interface
 
-Antigravity CLI（`agy` コマンド）は https://antigravity.google から入手します。
+Use the toolbar to switch maps, change the view or layout, undo changes, and export. Use the left panel for filters, groups, references, and history. The Details panel shows the selection. The AI button opens or hides the embedded terminal.
 
-> Gemini CLI は、無料の個人向けプラン（Gemini Code Assist for individuals）では Google 側で利用できなくなりました（ログイン後に「This client is no longer supported for Gemini Code Assist for individuals」と表示される）。そのため右側のタブは Antigravity に置き換えています。有料プランなどで Gemini CLI を使う場合は、`config.json` の `agents` に `"gemini": { "label": "Gemini", "command": "gemini" }` を追加すれば使えます（接続設定 `.gemini/settings.json` は同梱のまま）。
+## Shortcuts
 
-## 起動
+| Action | Shortcut |
+| --- | --- |
+| Add a child or sibling node | Tab or Enter |
+| Edit the selected node | F2 |
+| Save an edit or cancel | Ctrl+Enter or Esc |
+| Add a tag, icon, or AI comment | #, :, or @ |
+| Collapse or expand a branch | Space |
+| Undo or redo | Ctrl+Z or Ctrl+Y |
+| Search the map or filter a branch | Ctrl+F or / |
+| Open commands or keyboard help | Ctrl+P or ? |
+| Switch between map, outline, table, and files | Alt+1, Alt+2, Alt+3, or Alt+4 |
+| Widen the map or restore the side panels | Alt+0 |
+| Fit the map | Home |
 
-1. このフォルダを入手します（`git clone` するか、ZIPを展開）。
-2. `start.bat` をダブルクリックします。初回だけ部品のダウンロードが行われます。
-3. ブラウザで `http://localhost:4518` が自動的に開きます。
-4. 右側のパネルでAIが起動します。初回は「このフォルダを信頼するか」「mindmap というMCPサーバーを使うか」を尋ねられるので、許可してください。Claude Code では、MCPサーバーの質問で **Use this MCP server** を選びます。最初は「使わずに続ける」（Continue without using this MCP server）が選ばれているので、そのまま Enter を押すとAIがマップの道具を使えません。
+## Features
 
-終了するには、`start.bat` の黒いウインドウで `Ctrl+C` を押すか、ウインドウを閉じます。
+Apply tags, assist sorting with numbered tag values, and save filter combinations as views. Add boundaries, summaries, sets, and relationship lines. Use Map manager to import, rename, duplicate, recover, or delete a map. Import or export Markdown, OPML, FreeMind, or JSON. Export a visual as SVG or PNG.
 
-## 画面の見方
+Nodes can show flowcharts, Gantt charts, and pie charts (Mermaid), Markdown text, and interactive HTML. Diagrams made from child nodes change with them. Start a tag value with `=` to calculate, for example `=sum(children, [Hours])`, and show numbers as bars.
 
-```
-┌ツールバー（マップ切替・表示切替・レイアウト・元に戻す・書き出し…）────────┐
-├──────────┬────────────────┬───────────┬──────────────┤
-│ 絞り込み    │                      │ メタ情報     │ AIとの対話       │
-│ グループ    │   マインドマップ       │（選択ノードの │ Claude / ChatGPT │
-│ 履歴       │                      │  詳細）      │ / Antigravity    │
-│           │                      │             │ / シェル         │
-│ AIの視界   │                      │             │                │
-└──────────┴────────────────┴───────────┴──────────────┘
-```
+In the Filter tab, use **Recall** to find nodes near a chosen node or around a date. **Arrange** groups them by time, tag, or original branch without moving them in the map. You can combine what you find into a knowledge node. The Memory layers extension archives branches you no longer use without deleting them.
 
-パネルの境目はドラッグで幅を変えられます。「絞り込み」「メタ情報」ボタンで左右のパネルを隠せます。
+The Files view lists the files related to the map: references, links on nodes, and internal files.
 
-## 基本操作
+**⧉ New window** in the toolbar opens a view-only window for looking at another map, place, or view side by side. Press **↗ Open in main** there to edit. The AI panel can also move to its own window.
 
-| 操作 | 方法 |
-|---|---|
-| 子ノードを追加 | `Tab` |
-| 兄弟ノードを追加 | `Enter` |
-| 文字を編集 | 文字をクリック、`F2`、またはそのまま文字を打つ |
-| 通常の編集 | `Enter` は確定、`Shift+Enter`・`Alt+Enter` は改行して長文の編集に切り替え、`Tab`・`Shift+Tab` は確定して子ノードを追加 |
-| 長文の編集 | `Enter`・`Shift+Enter`・`Alt+Enter` は改行、`Tab`・`Shift+Tab` はタブ文字を挿入 |
-| 編集の確定・取り消し | `Ctrl+Enter` または欄の外のクリックで確定、`Esc` で取り消し、`Ctrl+Shift+3` で確定してタグを開く |
-| アイコンを付ける・外す | `:`、またはノードに出る「😀＋」ボタン（複数付けられます） |
-| タグ・属性を付ける・外す | `#`、またはノードに出る「#＋」ボタン（`優先度=0.8` で値つき、`計画/期限` で階層） |
-| 削除 | `Delete` |
-| 元に戻す / やり直す | `Ctrl+Z` / `Ctrl+Y` |
-| 折りたたみ / 展開 | `Space`、またはノード横の丸いボタン |
-| ノード間の移動 | 上下で兄弟へ。兄弟の端では隣の枝の近い階層へ移動します。左右で親子へ（組織図では上下と左右が逆です） |
-| 兄弟の中で並べ替え | `Alt+↑` / `Alt+↓`（1つ前・後）、`Ctrl+↑` / `Ctrl+↓`（先頭・末尾） |
-| 階層を上げる・下げる | `Ctrl+←` または `Shift+Tab`（親の次へ）/ `Ctrl+→`（1つ前のノードの子へ）。右クリックの「並べ替え・階層を変える」、メタ情報パネルの「順番・階層」ボタンでも可 |
-| コピー・切り取り・貼り付け | `Ctrl+C` / `Ctrl+X` / `Ctrl+V`、ツールバーのボタン、右クリック。枝ごとコピーし、`Ctrl+V` は選択中のノードのすぐ後ろ（兄弟）へ、`Ctrl+Shift+V` は子として貼り付け。ほかのアプリの箇条書きも取り込める |
-| 範囲選択 | 右ボタンでマップの背景をドラッグ、または Shift を押しながら背景をドラッグ（Ctrl も押すと追加）。右クリックだけならメニュー |
-| AIのターミナルを隠す | ツールバーの「AI」（隠してもAIは動き続け、コメント送信などは使える） |
-| 長い文字のノードを全文で読む | ノードの「…」ボタン（ほかをクリックすると省略表示に戻る）。省略する行数などはツールバーの「表示」で設定 |
-| タグ・グループで絞り込む | メタ情報パネルのタグ・属性名やグループ名をクリック（もう一度で解除） |
-| 別の窓で見比べる | ツールバーの「⧉ 別の窓」（見るだけの窓。別のマップ・場所・表示を並べて見られる）。右クリックの「別の窓で見る」、マップの管理の「別の窓」からも開ける。編集・AIへの依頼は、その窓の「↗ メインで開く」でメインの窓へ |
-| AIの欄を別の画面に出す | AIの欄の「⧉ 別の窓」。「↩ メインに戻す」かツールバーの「AIを戻す」で戻る |
-| マップを広く使う | `Alt+0`、またはツールバーの「⛶ 広げる」（左右の欄をまとめてたたむ。もう一度で元に戻る） |
-| 表示の切り替え / 全体表示 | `Alt+1`・`2`・`3`・`4`（マップ・アウトライン・表・ファイル） / `Home` |
-| ショートカット一覧 | マップ側をクリックして `Shift+/`（`?`）、またはツールバーの「？」 |
-| コマンドパネル | `Ctrl+P`、またはツールバーの「コマンド」 |
-| 複数選択 | `Ctrl+クリック` |
-| 枝の付け替え | ノードをドラッグして別のノードの上へ（上端・下端に落とすと並べ替え） |
-| 拡大縮小 / 画面移動 | マップ・全体図で `Ctrl`＋ホイールは拡大縮小、`Shift`＋ホイールは左右に移動。ホイールだけでメインのマップを上下に移動します（全体図では青枠も動きます）。背景をドラッグしても移動できます |
-| マップの拡大率を指定 | ツールバーの「拡大率」に 15〜300 の値を入れて `Enter` |
-| 検索・絞り込み（マップ全体） | `Ctrl+F` |
-| 選んだ枝だけを絞り込む | `/`、またはノード横の ▽ ボタン |
-| グループ名・関連線のラベルを変更 | マップ上のラベル（またはグループタブの名前）をクリックして、その場で入力 |
-| メモを編集 | ノードの 📝 をクリック（右クリックメニューからも） |
-| AIへのコメントを付ける | `@`、またはノードに出る「💬＋」ボタン |
-| タグ・属性を編集 | ノード上のタグをクリック（アイコンも同様） |
-| 数字の値を増減 | 値の欄を選んで、マウスホイール / `↑` `↓` / 欄の右の ＋ −（`Shift` で10倍） |
-| その他 | ノードを右クリック |
+## Comments for AI
 
-## 主な機能
+Select a node and press @ to draft a comment. You can also draft comments on groups, tags, references, or individual controls. Review the drafts with **Send comments** and choose the recipient before sending. Use **Insert without sending** to review the request again in the AI prompt. Ctrl+Z restores sent drafts. The app preserves the text you wrote when you switch display languages.
 
-- **表示の切り替え**: マップ（左右・右方向・左方向・組織図）、アウトライン、表、ファイル。データは共通です。
-- **アイコン**: 1つのノードに複数付けられます。一覧から検索して1クリックで付け外しできます。
-- **タグ・属性**: タグ、重み、担当や期限などの項目を「名前＋値」の1つの仕組みで扱います。タグごとに値（重み）を持たせられ、`親/子` の名前で階層にできます。属性ごとに、ノード上に表示するかどうか・色・値の型を決められます。
-- **自動記録**: ID・作成日時・更新日時・作成者（あなたかAIか）・変更履歴は自動で記録されます。
-- **グループ**: 囲み（枝を枠で囲む）、まとめ（複数ノードを括弧でくくる）、自由グループ（枝をまたいだ集合）、関連線。
-- **絞り込み・並び替え**: タグ・属性（値の大小も可）、アイコン、文字、日付、更新者、グループで絞り込み。条件の組み合わせは「保存ビュー」として名前を付けて保存できます。
-- **図をノードの中に**: 流れ図・ガントチャート・円グラフなど（Mermaid）、Markdown の文章、動くHTMLをノードの中に出せます。子ノードを変えると、図も変わります。
-- **計算式**: タグの値を `=` で始めると、Excel のように計算できます（例 `=合計(子孫, [工数])`）。数を棒で見せることもできます。
-- **思い出す・組み立て**: 左パネルの「絞り込み」で、選んだノードに近いものや、ある時期のノードを探せます。「組み立て」は、時期・タグ・元の枝ごとのまとまりに並べて見せます（マップの形は変わりません）。
-- **記憶の層**: 使わなくなった枝を、消さずに深層へしまえます。あとから探して戻したり、要点を知識ノードにまとめたりできます（部品 `plugins/memory/`）。
-- **ファイルの一覧**: マップに関わるファイル（参考資料・リンク・内部ファイル）を1つの一覧で見渡せます（部品 `plugins/explorer/`）。
-- **取り込み・書き出し**: Markdown、OPML、FreeMind（.mm）、JSON、画像（SVG・PNG）。
-- **マップの管理**: ツールバーの「⚙ マップの管理」で、一覧・タイトル変更・複製・削除、ファイルの取り込みができます。マップのタイトルは中心ノードの文字と同じもので、どちらを変えてももう一方も変わります。ファイル名は各行の下に出て、「変更」で変えられます。同じ名前があるときは「名前-2」のように空いた名前を自動で付けます。中心ノードにメモがあると 📝 が出て、押すとメモを見られます。削除したマップは同じ画面の「削除したマップ」から戻せます。
-- **似たノードを探す**: 右クリックメニュー・右パネルの「似たノード」の欄から（簡易的な類似度計算。部品 `plugins/similar/`）。
+## Branch filters
 
-## AIへのコメント（まとめて送る）
+Open ▽ beside a node to filter its descendants. With Branch analysis enabled, click a tag value to filter the branch and see matching counts. Press / with multiple nodes selected to filter their branches together.
 
-マップを見ながら、気になったノードに次々とコメントを付け、あとで一括してAIへ送れます。
+## Example AI requests
 
-1. ノードを選んで `@` キー（またはノードの「💬＋」）。画面の下にコメント用の小さなウインドウが出ます。
-2. 定型文をクリック（または `Alt+1`〜`Alt+0`）するか、文章を書いて `Enter`。1つのノードにいくつでも付けられます。
-3. ウインドウを開いたまま別のノードをクリック（または矢印キー）すると、続けて次のノードに付けられます。
-4. 右上の「💬 コメント送信」を押すと確認画面が開きます。内容を確かめて「送信」を押すと、右側のAIへまとめて送られます。
+- Break the selected branch into smaller steps.
+- Show the nodes with the Important tag in table view.
+- Add a concrete example to each step.
+- Group related items, then show the changed nodes.
+- Explain what you see in the selected reference.
+- Turn nodes red when their due date is near. (This changes the app itself.)
+- Undo that last change to the app.
 
-- 定型文は、コメント用ウインドウの「編集」で自由に変えられます（マップごとに保存）。
-- コメントを付けただけではAIへは届きません。送信は確認画面の「送信」ボタンか `Ctrl+Enter` だけで、`Enter` だけでは送られません。
-- 送信するとコメントは消えます。`Ctrl+Z` で戻せます。
-- コメントはノードのほか、グループ（グループタブの 💬）、タグ（メタ情報パネルのタグ一覧の 💬。そのタグが付いたノード全体への依頼）、参考資料（資料タブの「💬 AIに頼む」）にも付けられ、まとめて一緒に送れます。
-- 「入力欄に入れるだけ」にチェックすると、AIの入力欄に文面を入れるところまでにして、送信（Enter）は自分で押せます。
+## Recovery
 
-## 枝ごとの絞り込み
+Use Ctrl+Z for a recent change. Use History to restore data, app code, or both from a checkpoint. When the app screen fails to load, open `http://localhost:4518/recovery`. If the server cannot start, use `git log` in the app folder to find a checkpoint. Use `git restore --source=<commit> -- app server shared plugins` to restore those files after saving changes you want to keep.
 
-左パネルの絞り込みはマップ全体に掛かりますが、ノード横の ▽ ボタン（または `/` キー）を使うと、**その枝（子孫）だけ**を絞り込めます。
+## Connect an AI CLI
 
-- その枝にあるタグ・アイコンをクリックするだけで絞り込めます。文字でも絞り込めます。
-- 「さっきの絞り込み」（最近使った条件）と「よく使う絞り込み」（保存ビュー）から選んで適用できます。
-- 絞り込み中は ▽ がオレンジ色になり、「該当数/全数」が表示されます。左パネルの上部にも一覧が出ます。
-- 複数の枝に、別々の絞り込みを同時に掛けられます。
+Open the tab for your installed CLI. The first connection may ask whether you trust the app folder and the local mindmap MCP server. Review the folder and server before granting trust. In Claude Code, choose **Use this MCP server** when it asks about mindmap. **Continue without using this MCP server** is selected at first, and pressing Enter there leaves the AI without the map tools. The app includes folder-level configuration for Claude Code and Codex CLI.
 
-## AIへの頼み方の例
+| CLI | Settings in this folder | Notes |
+| --- | --- | --- |
+| Claude Code | `.mcp.json`, `.claude/settings.json`, `CLAUDE.md` | The current state is attached to every message |
+| Codex CLI | `.codex/config.toml`, `AGENTS.md` | See below |
+| Antigravity CLI | None | See below |
+| Gemini CLI (optional) | `.gemini/settings.json`, `GEMINI.md` | Not available on the free personal plan |
 
-AIは今の選択や表示を把握しているので、「これ」「ここ」で通じます。
-
-- 「選んでいる枝を、もう少し詳しく分けて」
-- 「重要タグが付いたノードだけ表で見せて」
-- 「似た内容のノードをグループにまとめて」
-- 「全ノードに『状態』という属性を追加して、未着手にして」
-- 「優先度が0.5以上のノードに🔥を付けて」
-- 「このメモ（Markdown）をマップにして」
-- 「ノードに期限が近いと赤くなる機能を付けて」（ツール自体の改造）
-- 「さっきの改造、元に戻して」
-
-「選択をAIへ」ボタンを押すと、選択中のノードへの参照がAIの入力欄に書き込まれます。
-左パネルの「AIの視界」タブでは、AIに見えている操作履歴と状態を確認できます。
-
-## 失敗したときの戻し方
-
-| 状況 | 方法 |
-|---|---|
-| 直前の操作を取り消したい | `Ctrl+Z`（AIが行った変更も同じように戻せます） |
-| しばらく前の状態に戻したい | 左パネル「履歴」タブ → 戻したい時点の「データ」「ツール」「全部」を押す |
-| AIの改造で画面が壊れた | `http://localhost:4518/recovery`（復旧ページ）を開き、「ツール」を戻す |
-| 起動もできなくなった | このフォルダで `git log` を見て、`git restore --source=<コミット> -- app server shared plugins` を実行 |
-
-データは変更の約2分後、プログラムは変更の約20秒後に自動で記録されます。「履歴」タブの「今の状態を保存」で手動でも記録できます。
-戻す操作は履歴を消さないので、戻しすぎた場合もやり直せます。
-
-## AI CLI ごとの接続
-
-接続設定はこのフォルダに同梱されています。
-
-| CLI | 設定ファイル | 補足 |
-|---|---|---|
-| Claude Code | `.mcp.json`、`.claude/settings.json`、`CLAUDE.md` | 発言のたびに現在の状況が自動で添付されます |
-| Codex CLI | `.codex/config.toml`、`AGENTS.md` | 下記参照 |
-| Antigravity CLI | （フォルダ内の設定なし） | 下記参照 |
-| Gemini CLI（任意） | `.gemini/settings.json`、`GEMINI.md` | 無料の個人向けプランでは利用不可 |
-
-Codex と Antigravity は、初回に「このフォルダを信頼するか」を尋ねます。Codex は信頼するまでフォルダ内の設定（mindmap の接続）を読み込みません。
-
-Antigravity CLI の MCP 設定はフォルダ単位ではなく、ユーザー全体の設定（`%USERPROFILE%\.gemini\config\mcp_config.json`）に入ります。このフォルダで次を一度実行して登録してください（`<このフォルダ>` は実際の場所に置き換え）。登録済みかは `agy mcp list` で確認できます。
+Codex reads the settings of the folder only after you trust it. If mindmap is still missing (type `/mcp` in Codex to check), run this once in the app folder. Replace `<app folder>` with its full path.
 
 ```bash
-agy mcp add mindmap node "<このフォルダ>\server\mcp.js"
+codex mcp add mindmap -- node "<app folder>/server/mcp.js"
 ```
 
-ユーザー全体の設定なので、他のフォルダで Antigravity を使うときも mindmap が一覧に出ます（マインドマップのサーバーが起動していなければ、接続できない旨を返すだけです）。不要になったら `agy mcp remove mindmap` で外せます。
-
-信頼したあとも Codex で mindmap が使えない場合（Codex の中で `/mcp` と入力して確認）は、このフォルダで次を一度実行してください。どのフォルダから Codex を起動しても動くよう、`server\mcp.js` は絶対パスで指定します（`<このフォルダ>` は実際の場所に置き換え）。
+Antigravity keeps its MCP settings for the whole user account, not for each folder. Run this once in the app folder, and check it with `agy mcp list`. `agy mcp remove mindmap` removes it again.
 
 ```bash
-codex mcp add mindmap -- node "<このフォルダ>\server\mcp.js"
+agy mcp add mindmap node "<app folder>/server/mcp.js"
 ```
 
-別のフォルダーで動くAIエージェントにマップを使わせたいときは、そのAIに `docs/EXTERNAL_AGENT.md`（外のAIエージェント向けの手引き。英語）を「このファイルを読んで従って」と渡してください。
+Edit `config.json` to change the command of an agent or the agent that opens first.
 
-AIのコマンド名や既定のAIを変えたい場合は `config.json` を編集します。
+To let an AI agent working in another folder use your maps, give it `docs/EXTERNAL_AGENT.md`.
 
-## フォルダ構成
+## Files
 
-| 場所 | 内容 |
-|---|---|
-| `maps/` | マップのデータ（1マップ1ファイルのJSON） |
-| `app/` | 画面のプログラム |
-| `plugins/` | 部品（追加機能）。部品1つ＝フォルダー1つ（`plugin.json` と `client.js`）。マップごとに「表示」タブの「部品」で ON/OFF |
-| `shared/` | 画面とサーバーの共通部品（データモデル） |
-| `server/` | サーバー（`core/`=データ操作、`kernel.js`=土台、`mcp.js`=AI接続） |
-| `docs/` | データ形式の説明、変更の記録 |
-| `AGENTS.md` | AIエージェント向けの手引き |
-| `state/` | 実行中の状態（Git管理外） |
+Map documents are in `maps/`. A map’s internal files live under `maps/<map-name>.data/`. App code and extensions live under `app/`, `server/`, `shared/`, and `plugins/`. Per-computer settings are kept in `state/`.
 
-## 安全について
+## Trust and permissions
 
-- サーバーはこのパソコン内（127.0.0.1）からの接続だけを受け付けます。
-- 右側のAIは、このフォルダ内のファイルを読み書きし、コマンドを実行できます。何をどこまで許可するかは、各AI CLIの確認画面で決められます。
-- 同じパソコンで動くほかのプログラムや、同じパソコンに同時にサインインしているほかの人からの接続は、区別できません。何人かで同時に使うパソコンやサーバーでは使わないでください。
-- ほかの人から受け取ったマップは、信頼できる相手のものだけを開いてください。中の文章はAIも読みます。ピン止めされたWebの画像は、マップを開くと自動で読み込まれます。
-- 共有フォルダなどネットワーク上の場所（`\\サーバー名\…`）は、画面で一度開くまで自動では読み込みません。
-- マップの内容は、このフォルダのGitの履歴に自動で保存されます。このフォルダを公開の場所へ送ると、マップと過去の内容も公開されます。
+The app listens on the local computer. The AI CLI can use the permissions you grant to it, including reading or editing files. Review any script, external program, or linked file before granting permission in the app.
 
-## 窓口と開発の進め方
+- The app cannot tell apart other programs on the same computer or other people signed in to it at the same time. Do not run it on a shared server or a computer that several people use at once.
+- Open maps from other people only if you trust them. AI agents also read their text, and pinned web images load when the map opens.
+- Network locations (`\\server\share`) are not read automatically until you have opened that server once from the app.
+- The contents of your maps are saved automatically in the Git history of this folder. If you push the folder to a public place, the maps and their earlier versions become public too.
 
-AimJam は無償で使えます。開発者が自分のペースで育てており、返信・修正・要望の実現は約束していません。更新版は、改善がまとまったときに出します。
+## Contact and development
 
-- **不具合と提案:** [GitHub の窓口](https://github.com/aimjam/ai-mind-map-jam/issues/new/choose)から送れます。不具合には、OS、配布版、症状、再現手順を書いてください。
-- **ほしい機能:** まず、自分のAIに頼んで作ってみてください。このツールは、そのために改造できるようになっています。
-- **修正案（プルリクエスト）:** 小さな不具合と誤字の修正だけ受け取ります。写しを作って自由に改造するのは歓迎です。
-- **安全に関わる問題:** 公開の窓口には書かず、[非公開の窓口](https://github.com/aimjam/ai-mind-map-jam/security/advisories/new)から知らせてください。
-- **連絡:** GitHub 上だけで受け付けます。メールや電話での問い合わせと、個別のサポートは行っていません。
+AimJam is free to use. It grows at the maintainer’s own pace, with no promise of replies, fixes, or requested features. New versions come out when enough improvements are ready.
 
-窓口への投稿は公開されます。個人情報、認証情報、実際のマップデータを載せないでください。
+- **Bugs and suggestions:** Send them through [GitHub](https://github.com/aimjam/ai-mind-map-jam/issues/new/choose). For a bug, include your OS, app version, symptoms, and steps to reproduce.
+- **Features you want:** Try asking your own AI to add them first. The app is made to be changed this way.
+- **Pull requests:** Only small bug fixes and typo corrections are accepted. You are welcome to fork the project and change it freely.
+- **Security problems:** Do not post them publicly. Use the [private form](https://github.com/aimjam/ai-mind-map-jam/security/advisories/new).
+- **Contact:** Only through GitHub. Email, phone, and individual support are not available.
 
-困ったときは: [必要なものと導入](#必要なもの)、[AI の接続](#ai-cli-ごとの接続)、[データの場所](#フォルダ構成)、[復旧](#失敗したときの戻し方)。
+Posts are public. Leave out personal information, credentials, and real map data.
 
-## 動作確認の状況
+For help: [requirements and installation](#requirements), [connecting AI](#connect-an-ai-cli), [data locations](#files), and [recovery](#recovery).
 
-Windows 11 x64（ビルド 26200）と Node.js 24.23.0 で、日英の表示、マップ保存と復元、MCP の応答、端末の入出力、停止後の再起動を確認しました。同じ内容を、GitHub の試験環境の Windows Server 2022（x64）、macOS 15（Apple シリコン）、Ubuntu 24.04（x64）でも、配布ファイルから自動で確認しています。macOS と Linux は自動の試験だけで、人が使った確認はまだありません。
+## Verification
 
-`.lnk` ショートカットを開けるのは Windows だけです。端末の試験には試験用のプログラムを使い、各 AI サービスへの接続にはそのサービスの設定が必要です。
+The local tests on Windows 11 x64 (build 26200) with Node.js 24.23.0 covered both display languages, saving and restoring maps, MCP responses, terminal input and output, and restart after shutdown. Automated tests on GitHub cover the same on Windows Server 2022 (x64), macOS 15 (Apple silicon), and Ubuntu 24.04 (x64), including a start from the release archive. On macOS and Linux, there are only these automated tests so far; nobody has used the app there by hand yet.
 
-不具合があれば、右側のAIにエラー内容を伝えて修正を頼んでください。
+Windows `.lnk` shortcuts require Windows. Terminal tests use a test program. Each AI service requires its own connection settings.

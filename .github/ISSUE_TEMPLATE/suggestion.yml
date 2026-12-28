@@ -1,13 +1,13 @@
-name: "提案・連絡 / Suggestion or message"
-description: "機能の提案や、開発者への連絡 / Suggest a feature or contact the maintainer"
+name: "Suggestion or message"
+description: "Suggest a feature or contact the maintainer"
 body:
   - type: markdown
     attributes:
-      value: "この投稿は公開されます。AI（Claude）が内容を読んで自動で返信することがあります。開発者の返信や実現は約束していません。個人情報、認証情報、実際のマップデータは載せないでください。 / This post is public. An AI (Claude) may read it and reply automatically. Replies by the maintainer and implementation are not promised. Leave out personal information, credentials, and real map data."
+      value: "This post is public. Replies by the maintainer and implementation are not promised. Leave out personal information, credentials, and real map data. Replies may be written with the help of an AI (Claude), which then receives the text of the post."
   - type: textarea
     id: message
     attributes:
-      label: "内容 / Message"
-      description: "提案なら、何をしたいときに困るか / For a suggestion, what you are trying to do and what gets in the way"
+      label: "Message"
+      description: "For a suggestion, what you are trying to do and what gets in the way"
     validations:
       required: true

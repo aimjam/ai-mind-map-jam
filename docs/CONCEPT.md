@@ -1,7 +1,5 @@
 # The ideas behind AI Mind Map Jam
 
-[Japanese](CONCEPT.ja.md)
-
 AI Mind Map Jam (AimJam) explores a way for people and AI to use the same tool together, with a mind map as its subject. This page explains that way so that you can use it when you build other systems.
 
 In most software, the AI is an adviser beside the screen. You describe the situation, then copy its answer into the app yourself. In AimJam, the AI sees the same things and performs the same operations. Six principles make this work.
