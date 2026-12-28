@@ -14,7 +14,7 @@ const terms = new Map(); // agent -> { term, fit, el, started, exited }
 let host, stack, tabsEl;
 function agentLabel(id) {
   const label = S.config.agents?.[id]?.label;
-  return id === 'shell' && label === SHELL_LABEL ? localized('Shell') : label || id;
+  return id === 'shell' && ['Shell', SHELL_LABEL].includes(label) ? localized('Shell') : label || id;
 }
 // The window that shows the AI terminal decides its size (nothing is sent while it is hidden or in another window, so
 // that two windows do not compete for the width)

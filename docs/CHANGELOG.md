@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1
+
+- The README, the issue forms, and the other documents are now in English only. So are the messages of the start scripts and the automatic replies to issues, which stay off. The app still has its Japanese and English screens.
+- The README explains how to register the app with Codex and Antigravity.
+- Switching the display language no longer fails when another program holds the settings file for a moment on Windows.
+
 ## 0.1.0
 
 - The terminal starts on macOS. Its component (node-pty) comes without the permission to run its helper there, so the app sets it at the start.

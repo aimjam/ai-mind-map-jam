@@ -21,9 +21,11 @@ const japaneseFiles = new Set([
   'shared/brand.json', // name, reading and tagline of the app
   'shared/reserved.js', // names in map data and AI messages
   'app/yomi.js', // readings for menu search
-  'app/index.html', 'server/recovery.html', // startup and recovery text, in both languages, must work without the tables
 ]);
 const skipped = /\/(?:locales|vendor)\//;
+/** Further files that people see on GitHub. A personal copy may have them in another language. */
+const publicFiles = ['README.md', 'docs/CONCEPT.md', 'start.bat', 'start.sh', 'config.json', '.github/CONTRIBUTING.md', '.github/SECURITY.md', '.github/ISSUE_TEMPLATE/bug.yml',
+  '.github/ISSUE_TEMPLATE/suggestion.yml', '.github/ISSUE_TEMPLATE/config.yml', '.github/workflows/issue-reply.yml', '.github/scripts/issue-reply.mjs'];
 /** Developer documents. Japanese names used as data may appear only in code spans and blocks. */
 const documents = ['AGENTS.md', 'CLAUDE.md', 'GEMINI.md', 'docs/CHANGELOG.md', 'docs/DATA_FORMAT.md', 'docs/EXTERNAL_AGENT.md', 'docs/UI_RULES.md', 'plugins/README.md', 'plugins/runner/README.md'];
 
@@ -173,7 +175,8 @@ export function auditSources(sources, tables) {
 
 /** Find Japanese outside code in developer documents. */
 export function auditDocuments(root) {
-  return documents.filter((file) => !(isPersonal(root) && file === 'docs/CHANGELOG.md')).flatMap((file) => readFileSync(path.join(root, file), 'utf8').replace(/^```[\s\S]*?^```|(`+)[^`].*?\1/gm, blank).split('\n')
+  const checked = isPersonal(root) ? documents.filter((file) => file !== 'docs/CHANGELOG.md') : [...documents, ...publicFiles.filter((file) => existsSync(path.join(root, file)))];
+  return checked.flatMap((file) => readFileSync(path.join(root, file), 'utf8').replace(/^```[\s\S]*?^```|(`+)[^`].*?\1/gm, blank).split('\n')
     .flatMap((text, index) => japanese.test(text) ? [{ type: 'japanese-text', file, line: index + 1, text: text.trim().slice(0, 120) }] : []));
 }
 
@@ -183,16 +186,6 @@ export function auditPairs(root) {
   const compare = (file, ja, en) => {
     for (const name of new Set([...ja, ...en])) if (!ja.includes(name) || !en.includes(name)) issues.push({ type: 'missing-pair', file, text: name });
   };
-  const shared = !isPersonal(root);
-  for (const file of shared ? ['start.sh', 'start.bat'] : []) {
-    const hint = /^\s*(?:#|rem) i18n: (\w+)\.(ja|en|both)$/, lines = read(file).split('\n'), found = { ja: [], en: [] };
-    for (const [index, line] of lines.entries()) {
-      const [, name, language] = hint.exec(line) ?? [];
-      if (name) for (const each of language === 'both' ? ['ja', 'en'] : [language]) found[each].push(name);
-      if (/^\s*echo (?!off$)/.test(line) && !hint.test(lines[index - 1])) issues.push({ type: 'direct-label', file, line: index + 1, text: line.trim() });
-    }
-    compare(file, found.ja, found.en);
-  }
   const site = (file) => {
     const source = read(file);
     const rest = source.replace(/<!--[\s\S]*?-->|<(script|style)\b[\s\S]*?<\/\1>/g, '').replace(/<([a-z]\w*)\b[^>]*\bdata-copy="[^"]*"[^>]*>[\s\S]*?<\/\1>/g, '').replace(/<[^>]+>|\{\{[\w.]+\}\}/g, '\n');
@@ -203,18 +196,6 @@ export function auditPairs(root) {
   if (existsSync(path.join(root, 'site/index.html'))) {
     const english = site('site/index.html');
     for (const { name } of readdirSync(path.join(root, 'site'), { withFileTypes: true }).filter((entry) => existsSync(path.join(root, 'site', entry.name, 'index.html')))) compare('site/' + name, site('site/' + name + '/index.html'), english);
-  }
-  for (const file of ['app/index.html', 'server/recovery.html']) {
-    for (const [, script] of read(file).matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)) {
-      ancestor(parse(script, { ecmaVersion: 'latest', sourceType: 'module' }), {
-        VariableDeclarator({ id, init }) {
-          if (id.name !== 'words') return;
-          const [ja, en] = ['ja', 'en'].map((language) => init.properties.find(({ key }) => nameOf(key) === language).value)
-            .map(({ elements, properties }) => (elements ?? properties).map((entry, index) => elements ? String(index) : nameOf(entry.key)));
-          compare(file, ja, en);
-        },
-      });
-    }
   }
   return issues;
 }

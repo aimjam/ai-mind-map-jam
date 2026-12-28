@@ -22,7 +22,7 @@ function sentences(text) {
 }
 /**
  * Cut at a mark that stands alone. A mark inside a word or between digits, as in 1,000 or 10:30 or 12/27, is part of
- * it, except those of writing systems without spaces, as in 1、2、3
+ * it, except those of writing systems without spaces, such as the ideographic comma
  */
 function atMark(text, mark) {
   const out = [''];

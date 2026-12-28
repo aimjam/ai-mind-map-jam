@@ -14,59 +14,28 @@
 </style>
 </head>
 <body>
-<h1 id="heading"></h1>
+<h1>Recovery</h1>
 <p id="intro"></p>
-<label id="language-label" for="language"></label>
-<select id="language"><option value="auto"></option><option value="ja">日本語</option><option value="en">English</option></select>
 <div class="box" id="status"></div>
 <p id="msg" role="status"></p>
-<p><button id="refresh" type="button"></button>　<a href="/" id="return"></a></p>
+<p><button id="refresh" type="button"></button> <a href="/" id="return"></a></p>
 <table id="list"></table>
 <script>
-const words = {
-  ja: {
-    recovery: '復旧ページ', language: '表示言語', auto: '自動',
-    intro: '通常の画面が開かないときも、履歴から以前の状態へ戻せます。復旧した操作も新しい履歴として記録されます。',
-    loading: '状態を確認中…', refresh: '一覧を更新', back: '通常の画面を開く',
-    ok: 'プログラム（コア）は正常に動いています。', browser: '画面側で直近にエラーが記録されています: ',
-    core: 'プログラム（server/core）がエラーで停止しています:', loadError: '取得できませんでした: ',
-    date: '日時', details: '内容', restore: 'この時点へ戻す', data: 'データ', tool: 'ツール', all: '全部',
-    confirm: (scope) => scope + 'をこの時点の状態へ戻します。よろしいですか？',
-    restored: (scope, revision) => scope + 'を ' + revision + ' の時点へ戻しました。通常の画面を開き直してください。',
-    failed: '復旧できませんでした: ',
-  },
-  en: {
-    recovery: 'Recovery', language: 'Display language', auto: 'Automatic',
-    intro: 'Use a checkpoint to recover the map or application if the main screen cannot open. Recovery adds a new checkpoint.',
-    loading: 'Checking the application…', refresh: 'Refresh checkpoints', back: 'Open the main app',
-    ok: 'The application core is running.', browser: 'Recent browser error: ',
-    core: 'The application core stopped:', loadError: 'Could not load checkpoints: ',
-    date: 'Date', details: 'Details', restore: 'Restore this checkpoint', data: 'Map data', tool: 'Application', all: 'Both',
-    confirm: (scope) => 'Restore ' + scope + ' from this checkpoint?',
-    restored: (scope, revision) => 'Restored ' + scope + ' from ' + revision + '. Open the main app again.',
-    failed: 'Recovery failed: ',
-  },
+const text = {
+  intro: 'Use a checkpoint to recover the map or application if the main screen cannot open. Recovery adds a new checkpoint.',
+  loading: 'Checking the application…', refresh: 'Refresh checkpoints', back: 'Open the main app',
+  ok: 'The application core is running.', browser: 'Recent browser error: ',
+  core: 'The application core stopped:', loadError: 'Could not load checkpoints: ',
+  date: 'Date', details: 'Details', restore: 'Restore this checkpoint', data: 'Map data', tool: 'Application', all: 'Both',
+  confirm: (scope) => 'Restore ' + scope + ' from this checkpoint?',
+  restored: (scope, revision) => 'Restored ' + scope + ' from ' + revision + '. Open the main app again.',
+  failed: 'Recovery failed: ',
 };
 const $ = (id) => document.getElementById(id);
-const valid = (value) => ['auto', 'ja', 'en'].includes(value);
-const query = new URLSearchParams(location.search).get('language');
-let preference = valid(query) ? query : 'auto';
-let followSaved = !valid(query);
-let uiLocale, text, observed, checkpoints = [], loadError = '';
-function setLanguage() {
-  uiLocale = preference !== 'auto' ? preference : (navigator.languages || [])
-    .map((lang) => lang.toLowerCase().split('-')[0]).find((lang) => lang === 'ja' || lang === 'en') || 'en';
-  text = words[uiLocale];
-  document.documentElement.lang = uiLocale;
-  document.title = text.recovery;
-  $('heading').textContent = text.recovery;
-  $('intro').textContent = text.intro;
-  $('language-label').textContent = text.language;
-  $('language').options[0].textContent = text.auto;
-  $('language').value = preference;
-  $('refresh').textContent = text.refresh;
-  $('return').textContent = text.back;
-}
+let observed, checkpoints = [], loadError = '';
+$('intro').textContent = text.intro;
+$('refresh').textContent = text.refresh;
+$('return').textContent = text.back;
 function make(tag, content) {
   const element = document.createElement(tag);
   if (content !== undefined) element.textContent = content;
@@ -98,7 +67,7 @@ function render() {
       button.addEventListener('click', () => restore(item.hash, scope));
       actions.append(button, ' ');
     }
-    row.append(make('td', new Date(item.date).toLocaleString(uiLocale)), details, actions);
+    row.append(make('td', new Date(item.date).toLocaleString('en')), details, actions);
     body.append(row);
   }
   const head = make('thead');
@@ -116,10 +85,6 @@ async function load() {
     const response = await fetch('/api/state');
     if (!response.ok) throw new Error(String(response.status));
     observed = await response.json();
-    if (followSaved && valid(observed.ui?.language)) {
-      preference = observed.ui.language;
-      setLanguage();
-    }
     checkpoints = await callTool('git_history', { limit: 60 });
     loadError = '';
   } catch (error) { loadError = error.message; }
@@ -133,14 +98,7 @@ async function restore(hash, scope) {
   } catch (error) { $('msg').textContent = text.failed + error.message; }
   setTimeout(load, 500);
 }
-$('language').addEventListener('change', (event) => {
-  preference = event.target.value;
-  followSaved = false;
-  setLanguage();
-  render();
-});
 $('refresh').addEventListener('click', load);
-setLanguage();
 render();
 load();
 </script>

@@ -369,12 +369,21 @@ function queueSession(operation) {
   sessionQueue = next.catch(() => {});
   return next;
 }
+/** Replace a file. Another program, such as antivirus software, can hold it for a moment, so try a few times (as for maps in core/main.js). */
+async function replaceFile(from, to) {
+  for (let i = 0; ; i++) {
+    try { return await fs.promises.rename(from, to); } catch (err) {
+      if (i >= 4 || !['EPERM', 'EACCES', 'EBUSY'].includes(err.code)) throw err;
+      await new Promise((resolve) => setTimeout(resolve, 40 * 2 ** i));
+    }
+  }
+}
 async function writeSession(patch) {
   const snapshot = await getState(50);
   if (patch) Object.assign(snapshot.ui, patch);
   try {
     await fs.promises.writeFile(sessionTemp, JSON.stringify({ updatedAt: new Date().toISOString(), ...snapshot, mapViews }, null, 2));
-    await fs.promises.rename(sessionTemp, sessionPath);
+    await replaceFile(sessionTemp, sessionPath);
   } catch (err) {
     await fs.promises.rm(sessionTemp, { force: true }).catch(() => {});
     throw err;

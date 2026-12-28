@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -31,7 +31,7 @@
     // It also remembers why the start failed (message, file, line) and reports it, so that an AI agent can fix it
     var lastErr = '';
     window.addEventListener('error', function (e) {
-      if (e.message) lastErr = e.message + (e.filename ? '（' + e.filename.replace(location.origin, '') + ':' + e.lineno + '）' : '');
+      if (e.message) lastErr = e.message + (e.filename ? ' (' + e.filename.replace(location.origin, '') + ':' + e.lineno + ')' : '');
       if (e.target && e.target.tagName === 'SCRIPT') showFatal();
     }, true);
     window.addEventListener('unhandledrejection', function (e) { var r = e.reason; if (r) lastErr = String(r.message || r) + (r.stack ? '\n' + String(r.stack).split('\n').slice(0, 3).join('\n') : ''); });
@@ -42,44 +42,22 @@
       if (document.getElementById('fatal')) return;
       var d = document.createElement('div'); d.id = 'fatal';
       document.body.appendChild(d);
-      var pref = 'auto', manual = false;
-      var words = {
-        ja: ['画面のプログラムを読み込めませんでした。', 'プログラムが直ると、この画面は自動で読み直します。', '復旧ページ', '表示言語', '自動'],
-        en: ['The application screen could not load.', 'This page reloads after the application is repaired.', 'Recovery', 'Display language', 'Automatic']
-      };
-      function render() {
-        var locale = pref;
-        if (locale === 'auto') locale = (navigator.languages || []).map(function (x) { return x.toLowerCase().split('-')[0]; })
-          .find(function (x) { return x === 'ja' || x === 'en'; }) || 'en';
-        var copy = words[locale];
-        document.documentElement.lang = locale;
-        var title = document.createElement('p'); title.textContent = copy[0]; title.setAttribute('role', 'alert');
-        var help = document.createElement('p'); help.textContent = copy[1];
-        var link = document.createElement('a'); link.href = '/recovery?language=' + pref; link.target = '_blank'; link.rel = 'noopener'; link.textContent = copy[2];
-        var select = document.createElement('select'); select.setAttribute('aria-label', copy[3]);
-        [['auto', copy[4]], ['ja', '日本語'], ['en', 'English']].forEach(function (entry) {
-          var option = document.createElement('option'); option.value = entry[0]; option.textContent = entry[1];
-          select.append(option);
-        });
-        select.value = pref;
-        select.onchange = function () { manual = true; pref = select.value; render(); };
-        d.replaceChildren(title, help, link, document.createTextNode(' '), select);
-      }
-      render();
-      fetch('/api/state').then(function (response) { return response.json(); }).then(function (state) {
-        var setting = state.ui && state.ui.language;
-        if (!manual && ['auto', 'ja', 'en'].includes(setting)) { pref = setting; render(); }
-      }).catch(function () {});
-      watchForFix(function () { return words[document.documentElement.lang][0]; });
+      var failure = 'The application screen could not load.';
+      document.documentElement.lang = 'en';
+      var title = document.createElement('p'); title.textContent = failure; title.setAttribute('role', 'alert');
+      var help = document.createElement('p'); help.textContent = 'This page reloads after the application is repaired.';
+      var link = document.createElement('a'); link.href = '/recovery'; link.target = '_blank'; link.rel = 'noopener'; link.textContent = 'Recovery';
+      d.append(title, help, link);
+      watchForFix(failure);
     }
-    function watchForFix(failureMessage) {
+    function watchForFix(failure) {
       var greeted = false, reported = false;
       (function open() {
         var ws;
         try { ws = new WebSocket('ws://' + location.host + '/ws'); } catch (e) { setTimeout(open, 3000); return; }
         ws.onopen = function () {
           // Report it once as a browser error, so that AI agents notice the failed start too
-          if (!reported) { reported = true; ws.send(JSON.stringify({ type: 'client_error', message: failureMessage() + (lastErr ? ': ' + lastErr : ''), stack: lastErr })); }
+          if (!reported) { reported = true; ws.send(JSON.stringify({ type: 'client_error', message: failure + (lastErr ? ': ' + lastErr : ''), stack: lastErr })); }
         };
         ws.onmessage = function (ev) {
           var m; try { m = JSON.parse(ev.data); } catch (e) { return; }
