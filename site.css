@@ -107,6 +107,14 @@ blockquote::after { content: "”"; }
 .pair img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 0.6rem; }
 .pair figcaption { margin-top: 0.5rem; color: var(--muted); font-size: 0.95rem; }
 
+.films { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(1.6rem, 3.5vw, 2.6rem) clamp(1.2rem, 3vw, 2rem); margin-top: clamp(1.4rem, 3vw, 2.2rem); }
+.trio { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.films video, .films img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 0.6rem; background: #fff; }
+.films h2, .films h3 { max-width: none; margin-top: 0.8rem; font-size: 1.2rem; font-weight: 700; letter-spacing: 0; line-height: 1.3; }
+.films p { margin-top: 0.3rem; color: var(--muted); font-size: 1rem; }
+.plain { font-size: clamp(2.2rem, 5vw, 3.6rem); }
+.after { margin-top: clamp(1.4rem, 3vw, 2.2rem); }
+
 .scroll { margin-top: clamp(1.4rem, 3vw, 2.2rem); overflow-x: auto; }
 table { width: 100%; min-width: 58rem; border-collapse: collapse; font-size: 0.95rem; line-height: 1.45; }
 th, thead td, tbody td { padding: 0.8rem 0.9rem; text-align: start; vertical-align: top; border-bottom: 1px solid var(--line); }
@@ -150,6 +158,7 @@ article pre { margin: 0 0 0.9rem; padding: 0.65rem 0.9rem; overflow: auto; }
   .lead, .head, .two, .wire, .split { grid-template-columns: minmax(0, 1fr); }
   .head { gap: 1rem; }
   .three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .trio { grid-template-columns: minmax(0, 1fr); }
   /* The two parts become one line down the left, in the order they are played */
   .score { display: block; padding-inline-start: 2.2rem; }
   .score::before { inset: 0.6rem auto 0.6rem 0.6rem; width: 3px; height: auto; margin: 0; }
@@ -162,7 +171,7 @@ article pre { margin: 0 0 0.9rem; padding: 0.65rem 0.9rem; overflow: auto; }
   .guide { grid-template-columns: minmax(0, 1fr); }
   .contents { position: static; }
   .contents ul { columns: 2; }
-  .pair { grid-template-columns: minmax(0, 1fr); }
+  .pair, .films { grid-template-columns: minmax(0, 1fr); }
   /* Each row of the comparison becomes a short list */
   table, tbody, tr, tbody th { display: block; width: auto; min-width: 0; }
   thead { display: none; }
