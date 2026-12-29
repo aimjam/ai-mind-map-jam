@@ -33,7 +33,7 @@ Maps are saved on your computer. When you ask an AI for help, the content it nee
 </tr>
 </table>
 
-**[See the gallery: 10 videos and 20 pictures](https://github.com/aimjam/ai-mind-map-jam/blob/main/docs/GALLERY.md)** of undoing the AI’s edits, table and outline views, Gantt charts, formulas, themes, and more.
+**[See the gallery: 11 videos and 20 pictures](https://github.com/aimjam/ai-mind-map-jam/blob/main/docs/GALLERY.md)** of undoing the AI’s edits, table and outline views, Gantt charts, formulas, themes, and more.
 
 ## Who it is for
 

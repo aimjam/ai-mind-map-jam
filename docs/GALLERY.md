@@ -1,10 +1,10 @@
 # Gallery
 
-Ten videos and twenty pictures of AI Mind Map Jam. All pictures and videos show the real app (version 0.1.1) with Claude Code as the AI. The maps, names, and notes are invented. In the videos, the time spent waiting for the AI is shortened.
+Eleven videos and twenty pictures of AI Mind Map Jam. All pictures and videos except the last video show the real app (version 0.1.1) with Claude Code as the AI. The maps, names, and notes are invented. In the videos, the time spent waiting for the AI is shortened.
 
 The videos play here as animated pictures. To pause them or see them larger, open the [gallery on the guide site](https://aimjam.github.io/ai-mind-map-jam/gallery.html).
 
-**Videos:** [Comment on several nodes, send them together](#comment-on-several-nodes-send-them-together) · [See what the AI changed, and take it back](#see-what-the-ai-changed-and-take-it-back) · [Ask for a feature, and the app gets it](#ask-for-a-feature-and-the-app-gets-it) · [Point at a button to change it](#point-at-a-button-to-change-it) · [Turn your notes into a map](#turn-your-notes-into-a-map) · [Settle a question, keep the answer](#settle-a-question-keep-the-answer) · [Diagrams that follow your nodes](#diagrams-that-follow-your-nodes) · [One map, three views](#one-map-three-views) · [Filter and arrange without moving anything](#filter-and-arrange-without-moving-anything) · [Build a map without the mouse](#build-a-map-without-the-mouse)
+**Videos:** [Comment on several nodes, send them together](#comment-on-several-nodes-send-them-together) · [See what the AI changed, and take it back](#see-what-the-ai-changed-and-take-it-back) · [Ask for a feature, and the app gets it](#ask-for-a-feature-and-the-app-gets-it) · [Point at a button to change it](#point-at-a-button-to-change-it) · [Turn your notes into a map](#turn-your-notes-into-a-map) · [Settle a question, keep the answer](#settle-a-question-keep-the-answer) · [Diagrams that follow your nodes](#diagrams-that-follow-your-nodes) · [One map, three views](#one-map-three-views) · [Filter and arrange without moving anything](#filter-and-arrange-without-moving-anything) · [Build a map without the mouse](#build-a-map-without-the-mouse) · [A video made inside a map](#a-video-made-inside-a-map)
 
 **Pictures:** [Work with your AI](#work-with-your-ai) · [See the same map your way](#see-the-same-map-your-way) · [Nodes that hold more than text](#nodes-that-hold-more-than-text) · [Everyday tools](#everyday-tools)
 
@@ -67,6 +67,12 @@ Click a value to see only what matches, or group the nodes by status or by week.
 Tab adds a child and Enter adds a sibling. Undo and redo cover every step.
 
 ![A map about a pottery class is typed in with the keyboard only](gallery/keyboard.gif)
+
+## A video made inside a map
+
+Its scenes are nodes, and tags choose their look. Claude Code wrote the program that draws them inside a node. That program is not part of the app yet.
+
+![An animation shows a node on the left and the scene it becomes on the right. Tags change the scene, and the AI writes the code for a new effect](gallery/video-in-a-map.gif)
 
 ## Work with your AI
 
