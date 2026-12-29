@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1
+
+- Read descriptions of shared maps and skills in Import from GitHub. Preview a map’s main branches and sample entries before choosing it.
+- The gallery opens with a movie built from map nodes and shows what you can create with an AI agent.
+
 ## 0.2.0
 
 - Several AIs can work at the same time, on the same map or on different ones. The AI panel is now a list: ＋ AI starts another one of any kind, and each row shows whether it is working and on which map. An AI keeps to the map and the selected nodes of the moment you asked it, so you can go on meanwhile. You can assign a map to an AI, and move each one to its own window, where you can change its map too. AIs outside the app appear in the list too.

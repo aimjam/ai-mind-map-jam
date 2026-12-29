@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { textFor, localizedError } from '../../shared/t.js';
-import { cleanMap, findShared, findSigns, LIMIT, parseAddress, plainText, ready, safeFileName, titleText } from './logic.js';
+import { cleanMap, findShared, findSigns, LIMIT, mapPreview, parseAddress, plainText, ready, safeFileName, skillSummary, titleText } from './logic.js';
 import { judge } from './judge.js';
 
 const { t } = textFor(import.meta.url);
@@ -92,11 +92,12 @@ export default function (api) {
         if (x.kind === 'map' && x.take) {
           let m = null;
           try { m = cleanMap(JSON.parse(await raw(x.files[0]))); } catch (err) { if (!(err instanceof SyntaxError || err instanceof RangeError)) throw err; if (err instanceof RangeError) Object.assign(item, { take: false, why: 'size' }); }
-          if (m) Object.assign(item, { title: m.doc.title || item.title, nodes: m.nodes, html: m.html, left: m.left, content: m.doc });
+          if (m) Object.assign(item, { title: m.doc.title || item.title, nodes: m.nodes, html: m.html, left: m.left, content: m.doc, ...mapPreview(m.doc.root) });
           else if (item.take) return; // Another kind of JSON file, not a map
         }
         if (x.kind === 'skill' && x.take) {
           const parts = await Promise.all(x.files.map(async (f) => ({ name: f.path.slice(x.path === f.path ? 0 : x.path.length + 1), ...plainText(await raw(f)) })));
+          item.summary = skillSummary(parts[0].text);
           const text = parts.map((p, k) => (k ? `\n\n===== ${p.name} =====\n` : '') + p.text).join('');
           Object.assign(item, { title: titleText(/^name:\s*(.+)$/m.exec(parts[0].text)?.[1]) || item.title, text, content: parts, hidden: parts.reduce((n, p) => n + p.hidden, 0), signs: findSigns(text), read: false, accept: false, judge: null });
         }

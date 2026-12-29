@@ -48,6 +48,25 @@ export function plainText(text) {
 /** One short line for titles */
 export const titleText = (s, max = 80) => plainText(s ?? '').text.replace(/\s+/g, ' ').trim().slice(0, max);
 
+// A bounded outline for the screen. Do not pass links, embedded content or notes to the terminal.
+export function mapPreview(root) {
+  const shorten = (text, max) => {
+    const line = titleText(text, max + 1);
+    return line.length <= max ? line : line.slice(0, max - 1).trimEnd() + '…';
+  };
+  const branches = root.children.slice(0, 6).map((n) => ({
+    title: shorten(n.text, 80),
+    lines: n.children.slice(0, 3).map((c) => shorten(c.text, 200)).filter(Boolean),
+  }));
+  const first = root.note?.split('\n', 1)[0];
+  return { summary: shorten(first, 180) || shorten(branches.map((b) => b.title).filter(Boolean).join(' · '), 140), branches };
+}
+
+export function skillSummary(text) {
+  const header = /^---\n([\s\S]*?)\n---(?:\n|$)/.exec(text)?.[1];
+  return titleText(header && /^description:[ \t]*(.+)$/m.exec(header)?.[1], 180);
+}
+
 /** Name for a file or a folder made from a title of a stranger */
 export function safeFileName(s, fallback) {
   const name = titleText(s, 60).replace(/[^\p{L}\p{N} _()-]+/gu, '-').replace(/^[\s-]+|[\s-]+$/g, '');

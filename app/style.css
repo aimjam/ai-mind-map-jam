@@ -1650,6 +1650,18 @@ button.linklike.mm-title { padding: 0; }
 
 /* Import from GitHub (plugins/share/). The rest uses the classes of the new map window */
 .gi-ask { height: auto; } .gi-ask textarea { width: 100%; box-sizing: border-box; }
+.gi-item { padding: 7px 4px; border-bottom-color: var(--line); gap: 3px; overflow-wrap: anywhere; }
+.gi-item:has(input:checked) { background: var(--accent-bg); border-radius: 6px; }
+.gi-item .nm-file { padding: 0; }
+.gi-item .nm-fname { font-size: 13px; }
+.gi-summary, .gi-details { margin-left: 25px; }
+.gi-summary { font-size: 12px; line-height: 1.45; }
+.gi-details { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.gi-details .nm-path { flex: 1; }
+.gi-preview { margin: 3px 0 2px 25px; }
+.gi-outline { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(225px, 100%), 1fr)); gap: 8px; font-size: 12px; line-height: 1.45; }
+.gi-outline > div { padding: 6px 10px; border-left: 2px solid var(--accent); background: var(--panel); }
+.gi-outline ul { margin: 4px 0 0; padding-left: 16px; }
 .gi-ai { padding: 4px 8px; border-radius: 6px; background: var(--accent-bg); } .gi-warn { color: var(--danger-text); }
 .gi-text { max-height: 220px; overflow: auto; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); font: 12px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; } .gi-text .sign { background: var(--danger-soft); color: var(--danger-text); }
 .gi-check { cursor: pointer; margin-right: 10px; } .gi-point { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 6px; }

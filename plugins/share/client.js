@@ -22,6 +22,7 @@ const BUSY = { look: t('Reading from GitHub…'), check: t('AI is checking the s
 export default function (api) {
   const { S, h, on, notify, act } = api;
   let s = null, dlg = null, address = '', pointed = 0;
+  const expanded = new Set();
   const comma = (list) => list.map(String).join(S.locale === 'ja' ? '、' : ', ');
   const body = h('div', { class: 'nm-body' }), foot = h('div', { class: 'list-row nm-foot' });
 
@@ -65,12 +66,25 @@ export default function (api) {
   const button = (label, title, onclick, extra = {}) => h('button', { class: 'mini', title, onclick, disabled: !!s?.busy, ...extra }, label);
   function row(x) {
     const j = x.judge, state = !x.take ? WHY[x.why] : x.kind === 'map' ? tn('{count} nodes', x.nodes) : j?.verdict === 'bad' ? t('⚠ AI found a problem') : j?.verdict === 'safe' ? t('✓ Checked by AI') : x.ready ? t('✓ Read by you') : t('Not checked');
-    return h('div', { class: 'nm-filewrap', 'data-target': x.id },
+    const preview = x.branches?.length ? h('div', { class: 'gi-preview', hidden: !expanded.has(x.id), id: 'gi-' + x.id },
+      h('div', { class: 'gi-outline' }, x.branches.map((b) => h('div', {}, h('b', {}, b.title),
+        b.lines.length ? h('ul', {}, b.lines.map((line) => h('li', {}, line))) : null)))) : null;
+    return h('div', { class: 'nm-filewrap gi-item', 'data-target': x.id },
       h('div', { class: 'nm-file' + (x.take ? '' : ' muted') },
         h('input', { type: 'checkbox', checked: x.on, disabled: !x.take || !!s.busy, 'aria-label': x.title, onchange: (e) => run('select', { ids: [x.id], on: e.target.checked }) }),
-        h('span', { class: 'nm-fname' }, h('b', {}, x.title), h('span', { class: 'muted nm-path', title: x.path }, x.path)),
-        h('span', { class: 'muted nm-badge' }, KIND[x.kind], ' · ', state),
+        h('b', { class: 'nm-fname' }, x.title),
+        h('span', { class: 'muted nm-badge' }, KIND[x.kind]),
         button('💬', t('Ask AI about this item'), () => askItem(x))),
+      x.summary ? h('div', { class: 'gi-summary' }, x.summary) : null,
+      h('div', { class: 'gi-details' },
+        preview ? button(t('Preview'), x.title, (e) => {
+          preview.hidden = !preview.hidden;
+          if (preview.hidden) expanded.delete(x.id); else expanded.add(x.id);
+          e.currentTarget.setAttribute('aria-expanded', String(!preview.hidden));
+        }, { 'aria-expanded': String(!preview.hidden), 'aria-controls': preview.id }) : null,
+        h('span', { class: 'muted nm-help' }, state),
+        h('span', { class: 'muted nm-path', title: x.path }, x.path)),
+      preview,
       x.on ? (x.kind === 'map' ? mapNote(x) : skillPanel(x)) : null);
   }
   function mapNote(x) {
@@ -139,6 +153,7 @@ export default function (api) {
     if (!dlg || !s) return;
     const top = body.scrollTop, typing = document.activeElement?.dataset?.target === 'address';
     const reading = new Map([...body.querySelectorAll('[data-text]')].map((el) => [el.dataset.text, el.scrollTop]));
+    if (s.last?.what === 'look_end') expanded.clear();
     body.replaceChildren(...contents().flat(3).filter(Boolean));
     const on = s.items.filter((x) => x.on), ok = on.filter((x) => x.ready).length;
     foot.replaceChildren(h('span', { class: 'muted grow' }, on.length > ok ? tn('{count} selected skills cannot be imported yet', on.length - ok) : ''),

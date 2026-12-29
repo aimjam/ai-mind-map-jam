@@ -1,12 +1,22 @@
 # Gallery
 
-Thirteen videos and twenty-two pictures of AI Mind Map Jam. All pictures and videos show the real app with Claude Code as the AI, and Codex in one video. Most were made with version 0.1.1, so details of the screen can differ. The maps, names, and notes are invented. In the videos, the time spent waiting for the AI is shortened.
+## What could you create with AI?
+
+Start with an idea. Describe it in your own words. Work with an AI agent to bring it to life.
+
+A mind map can become an interactive story, a simulation, a tool designed just for you, or something nobody has thought of yet. What you see here is just the beginning.
 
 The videos play here as animated pictures. To pause them or see them larger, open the [gallery on the guide site](https://aimjam.github.io/ai-mind-map-jam/gallery.html).
 
-**Videos:** [Comment on several nodes, send them together](#comment-on-several-nodes-send-them-together) · [See what the AI changed, and take it back](#see-what-the-ai-changed-and-take-it-back) · [Ask for a feature, and the app gets it](#ask-for-a-feature-and-the-app-gets-it) · [Several AIs at the same time](#several-ais-at-the-same-time) · [Lock what must not change](#lock-what-must-not-change) · [Point at a button to change it](#point-at-a-button-to-change-it) · [Turn your notes into a map](#turn-your-notes-into-a-map) · [Settle a question, keep the answer](#settle-a-question-keep-the-answer) · [Diagrams that follow your nodes](#diagrams-that-follow-your-nodes) · [One map, three views](#one-map-three-views) · [Filter and arrange without moving anything](#filter-and-arrange-without-moving-anything) · [Build a map without the mouse](#build-a-map-without-the-mouse) · [A video made inside a map](#a-video-made-inside-a-map)
+**Videos:** [From a mind map to a movie](#from-a-mind-map-to-a-movie) · [Comment on several nodes, send them together](#comment-on-several-nodes-send-them-together) · [See what the AI changed, and take it back](#see-what-the-ai-changed-and-take-it-back) · [Ask for a feature, and the app gets it](#ask-for-a-feature-and-the-app-gets-it) · [Several AIs at the same time](#several-ais-at-the-same-time) · [Lock what must not change](#lock-what-must-not-change) · [Point at a button to change it](#point-at-a-button-to-change-it) · [Turn your notes into a map](#turn-your-notes-into-a-map) · [Settle a question, keep the answer](#settle-a-question-keep-the-answer) · [Diagrams that follow your nodes](#diagrams-that-follow-your-nodes) · [One map, three views](#one-map-three-views) · [Filter and arrange without moving anything](#filter-and-arrange-without-moving-anything) · [Build a map without the mouse](#build-a-map-without-the-mouse)
 
 **Pictures:** [Work with your AI](#work-with-your-ai) · [See the same map your way](#see-the-same-map-your-way) · [Nodes that hold more than text](#nodes-that-hold-more-than-text) · [Everyday tools](#everyday-tools)
+
+## From a mind map to a movie
+
+Each node is a scene. Add a node, change a tag, or rewrite a line, and the movie changes instantly. We built this with Claude Code. With today’s AI agents, you can describe what you want in everyday language and create something like this yourself, even if you’ve never written code. Imagine what else you could make.
+
+![A node of a map plays a video. A node is added, a tag is changed, and a line is rewritten beside it, and the video changes](gallery/video-in-a-map.gif)
 
 ## Comment on several nodes, send them together
 
@@ -80,12 +90,6 @@ Tab adds a child and Enter adds a sibling. Undo and redo cover every step.
 
 ![A map about a pottery class is typed in with the keyboard only](gallery/keyboard.gif)
 
-## A video made inside a map
-
-The scenes are nodes. Add a node, change a tag, or rewrite a line, and the video changes at once. Claude Code wrote the program that draws it, which is not part of the app yet.
-
-![A node of a map plays a video. A node is added, a tag is changed, and a line is rewritten beside it, and the video changes](gallery/video-in-a-map.gif)
-
 ## Work with your AI
 
 <table>
@@ -138,7 +142,7 @@ The scenes are nodes. Add a node, change a tag, or rewrite a line, and the video
 <table>
 <tr>
 <td width="50%" valign="top"><a href="gallery/first-setup.png"><img src="gallery/first-setup.png" alt="The First setup window over a map"></a><br><b>First setup</b><br>One window for language, colors, your AI, and the features you want. You can also ask the AI to guide you through it.</td>
-<td width="50%" valign="top"><a href="gallery/import.png"><img src="gallery/import.png" alt="The import window with two maps and two skills of the repository shared-ideas"></a><br><b>Import from GitHub</b><br>See the maps and skills in a public repository, and import the ones you choose.</td>
+<td width="50%" valign="top"><a href="gallery/import.png"><img src="gallery/import.png" alt="The import window showing a preview of a shared map"></a><br><b>Import from GitHub</b><br>Read a short description and preview the branches before you choose a map.</td>
 </tr>
 <tr>
 <td width="50%" valign="top"><a href="gallery/palette.png"><img src="gallery/palette.png" alt="The command window with the results for tag"></a><br><b>Every command by name</b><br>Press Ctrl+P and type a few letters.</td>
@@ -149,5 +153,9 @@ The scenes are nodes. Add a node, change a tag, or rewrite a line, and the video
 <td width="50%" valign="top"><a href="gallery/windows.png"><img src="gallery/windows.png" alt="A view-only window with another map in front of the main window"></a><br><b>Several windows</b><br>Keep another map open beside the one you edit. This picture combines two screenshots.</td>
 </tr>
 </table>
+
+---
+
+All pictures and videos show the real app with Claude Code as the AI, and Codex in one video. Most were made with version 0.1.1, so details of the screen can differ. The maps, names, and notes are invented. In the videos, the time spent waiting for the AI is shortened.
 
 [Back to the README](../README.md)
