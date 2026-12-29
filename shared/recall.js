@@ -143,6 +143,18 @@ export function splitDates(f, origin = null) {
   for (const [k, v] of Object.entries(withDateRange(f || {}, origin))) parts[DATE_KEYS.includes(k) ? 0 : 1][k] = v;
   return { dates: parts[0], rest: parts[1] };
 }
+const CONTENTS = ['text', 'note', 'link', 'style'];
+/**
+ * Existing nodes that a call from the screen edits, as sets of IDs: contents (text, note, link, or look) and others
+ * (tags and position). Collapsing is not an edit.
+ */
+export function editedNodes(tool, args, out = { contents: new Set(), others: new Set() }) {
+  const a = args || {}, ids = [...(Array.isArray(a.ids) ? a.ids : []), ...(a.id ? [a.id] : [])];
+  if (tool === 'batch') for (const o of a.ops || []) editedNodes(o?.tool, o?.args, out);
+  else if (tool === 'update_node' && CONTENTS.some((k) => a[k] !== undefined)) for (const id of ids) out.contents.add(id);
+  else if (tool === 'set_meta' || tool === 'move_node') for (const id of ids) out.others.add(id);
+  return out;
+}
 const tagPairs = (n) => Object.entries(n.meta?.attrs || {}).filter(([, v]) => v !== null && String(v).length <= 60).map(([k, v]) => k + '\u0001' + v);
 
 /**
@@ -200,12 +212,25 @@ export function nearRoot(near, sysMap) {
   return ids[Math.max(0, Math.min(ids.length - 1, Number(near.up) || 0))];
 }
 
+/** When and by whom a node was last updated: in its data (system) and as system tags (tags) */
+export function updateRecord(n, sysAttrs) {
+  const { updatedAt, updatedBy } = n.meta?.system || {};
+  return { system: { updatedAt, updatedBy }, tags: Object.fromEntries([SYSTEM_TAG.updated, SYSTEM_TAG.updatedAt, SYSTEM_TAG.updatedBy].map((k) => [k, sysAttrs?.[k]])) };
+}
+const withRecord = (n, r) => (r ? { ...n, meta: { ...n.meta, system: { ...n.meta?.system, ...r.system } } } : n);
+/** matchFilter with the earlier update records in former: Map(node ID to updateRecord), or null */
+export function matchAsOf(n, f, doc, sysMap, former = null) {
+  const r = former?.get(n.id), sys = sysMap?.get(n.id);
+  return matchFilter(withRecord(n, r), f, doc, r && sys ? { ...sys, ...r.tags } : sys);
+}
 /**
  * Turn a filter into a function that tests a node, including the origin, period, and limit. sysMap must have gone
- * through applyNear.
+ * through applyNear. former: Map(node ID to its earlier update record, from updateRecord), for nodes to judge as if
+ * they had not been updated since.
  */
-export function filterTest(f, doc, sysMap, sort = null, now = Date.now()) {
-  const base = (n) => matchFilter(n, f, doc, sysMap?.get(n.id));
+export function filterTest(f, doc, sysMap, sort = null, now = Date.now(), former = null) {
+  const asWas = (n) => withRecord(n, former?.get(n.id));
+  const base = (n) => matchAsOf(n, f, doc, sysMap, former);
   const limit = Math.floor(Number(f?.limit) || 0), nodes = [];
   const origin = f?.near?.id && sysMap?.has(f.near.id) ? f.near.id : null;
   let from = null;
@@ -214,11 +239,11 @@ export function filterTest(f, doc, sysMap, sort = null, now = Date.now()) {
   const deepOnly = f?.deep === 'only';
   if (!origin && !win && !limit && !deepOnly) return base;
   const root = nearRoot(f.near, sysMap);
-  const ok = (n) => (!deepOnly || !!n[DEEP]) && (!root || sysMap.get(n.id)[BRANCH_IDS].includes(root)) && (!win || inDates(n.meta?.system || {}, win.by, win.from, win.to)) && base(n);
+  const ok = (n) => (!deepOnly || !!n[DEEP]) && (!root || sysMap.get(n.id)[BRANCH_IDS].includes(root)) && (!win || inDates(asWas(n).meta?.system || {}, win.by, win.from, win.to)) && base(n);
   let hits = nodes.filter((n) => n.id !== origin && ok(n));
   if (limit > 0 && hits.length > limit) {
     const by = sort?.by && sort.by !== 'manual' && (sort.by !== 'near' || origin) ? sort : origin ? { by: 'near' } : { by: 'updatedAt', dir: 'desc' };
-    hits = hits.sort(comparator(by, sysMap)).slice(0, limit);
+    hits = hits.map(asWas).sort(comparator(by, sysMap)).slice(0, limit);
   }
   const pass = new Set(hits.map((n) => n.id));
   if (origin) pass.add(origin); // The origin always appears and does not count toward the limit

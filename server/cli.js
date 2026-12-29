@@ -10,7 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { callTool, getJSON, clientLocale } from './client.js';
+import { callTool, getJSON, clientLocale, aiSession } from './client.js';
 import { xmlText as esc, xmlAttr as attr, stripControls } from '../shared/model.js';
 import { STATE_FORMAT } from '../shared/reserved.js';
 import { textFor, setTextLocale } from '../shared/t.js';
@@ -35,6 +35,9 @@ function nodeTag(n) {
 
 const [cmd, a1, a2] = process.argv.slice(2);
 const actor = process.env.MINDMAP_ACTOR || 'ai:cli';
+const hookActor = process.env.MINDMAP_ACTOR || 'ai:claude';
+/** The AI whose hook runs, so that the app finds its seat (server/seats.js). */
+const hookOf = (hook) => ({ hook: true, session: hook.session_id || aiSession.session, parent: aiSession.parent });
 const print = (v) => console.log(typeof v === 'string' ? v : JSON.stringify(v, null, 2));
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -49,14 +52,20 @@ async function readHookInput() {
 
 async function context() {
   const hook = await readHookInput();
-  const s = await getJSON('/api/state?events=12');
+  const me = hookOf(hook);
+  const s = await getJSON('/api/state?' + new URLSearchParams({ events: 12, ask: 1, actor: process.env.MINDMAP_ACTOR || '', session: me.session || '', parent: me.parent || '' }));
   const L = [];
   if (s.map) L.push(esc(localized('Open map: {name} ({nodes} nodes, {groups} groups)', { name: s.map.name, nodes: s.map.nodeCount, groups: s.map.groups?.length || 0 })));
+  // Only if this AI has an assigned map, or if others are at work. A single AI gets no extra lines
+  if (s.you?.assignedMap) L.push(esc(localized('This is your assigned map. Calls without map go here.')));
+  if (s.onScreen) L.push(esc(localized('The screen shows another map: {name}', { name: s.onScreen.map })));
+  if (s.otherAgents?.length) L.push(esc(localized('Other AIs at work: {names}', { names: s.otherAgents.slice(0, 8).map((x) => `${x.name} (${x.map})`).join(', ') })));
+  if (s.lockCount) L.push(esc(localized('Locked nodes: {count}. Only the owner can change them (list_locks).', { count: s.lockCount })));
   // Lines from plugins: references, README contents, number of unsent comments, and so on (api.context in
   // plugins/<name>/server.js). The same contents are left out after the first time in a session.
   // They are plain text, so escape each line here. Even tags written by a plugin then cannot imitate the structure.
   let extra = { head: [], tail: [] };
-  if (s.map) { try { extra = await callTool('plugin_context', { map: s.map.name, session: hook.session_id || '', format: STATE_FORMAT[clientLocale()] }, process.env.MINDMAP_ACTOR || 'ai:claude'); } catch { /* Report the state even without plugin lines */ } }
+  if (s.map) { try { extra = await callTool('plugin_context', { map: s.map.name, session: hook.session_id || '', format: STATE_FORMAT[clientLocale()] }, hookActor, me); } catch { /* Report the state even without plugin lines */ } }
   L.push(...(extra.head || []).map(esc));
   L.push(esc(localized('View: {view}', { view: s.ui.view === 'map' ? s.ui.view + '/' + s.ui.layout : s.ui.view })) + (s.ui.filter ? ' / ' + esc(localized('Filter: {filter}', { filter: JSON.stringify(s.ui.filter) })) : '') + (s.ui.sort ? ' / ' + esc(localized('Sort: {sort}', { sort: JSON.stringify(s.ui.sort) })) : ''));
   const bf = Object.values(s.ui.branchFilters || {}).length;
@@ -73,7 +82,7 @@ async function context() {
   const loadAt = (list) => list.filter((e) => e.type === 'browser_connected').map((e) => e.at).sort().pop() || '';
   let lastLoad = loadAt(s.recentEvents);
   if (!lastLoad && s.tool.clientErrors?.length) { // If recent events contain no reload, look further back
-    try { lastLoad = loadAt(await callTool('get_events', { limit: 500 }, process.env.MINDMAP_ACTOR || 'ai:claude')); } catch { /* If none is found, report all errors */ }
+    try { lastLoad = loadAt(await callTool('get_events', { limit: 500 }, hookActor, me)); } catch { /* If none is found, report all errors */ }
   }
   const liveError = (at) => !lastLoad || at >= lastLoad;
   const ev = s.recentEvents.filter((e) => e.actor === 'user' || (e.type === 'client_error' ? liveError(e.at) : e.type.includes('error')) || e.type === 'core_crash' || e.type === 'ui_rule_ok').slice(-8);
@@ -99,20 +108,20 @@ async function backupHook() {
   const ti = hook.tool_input || {};
   const file = ti.file_path || ti.notebook_path || ti.path;
   if (!file) return;
-  const r = await callTool('backup_file', { path: path.resolve(hook.cwd || process.cwd(), file), onlyRefs: true, reason: localized('Before the AI edit ({value1})', { value1: (hook.tool_name || localized('automatic')) }) }, process.env.MINDMAP_ACTOR || 'ai:claude');
+  const r = await callTool('backup_file', { path: path.resolve(hook.cwd || process.cwd(), file), onlyRefs: true, reason: localized('Before the AI edit ({value1})', { value1: (hook.tool_name || localized('automatic')) }) }, hookActor, hookOf(hook));
   if (r?.backedUp) console.log(String(localized('Saved a backup of the reference: {value1}', { value1: (r.backupPath) })));
 }
 
 try {
   if (cmd === 'state') print(await getJSON('/api/state'));
   else if (cmd === 'context') await context();
-  else if (cmd === 'context-reset') { const hook = await readHookInput(); if (hook.session_id) await callTool('plugin_context', { session: hook.session_id, reset: true }, process.env.MINDMAP_ACTOR || 'ai:claude'); }
+  else if (cmd === 'context-reset') { const hook = await readHookInput(); if (hook.session_id) await callTool('plugin_context', { session: hook.session_id, reset: true }, hookActor, hookOf(hook)); }
   else if (cmd === 'backup-hook') await backupHook();
   else if (cmd === 'tools') for (const t of await getJSON('/api/tools')) console.log(`${t.name}\n    ${t.description}\n    ${localized('Arguments')}: ${Object.keys(t.inputSchema.properties).join(', ') || localized('None')}`);
   else if (cmd === 'call' && a1) {
     let args = {};
     if (a2) args = JSON.parse(a2.startsWith('@') ? fs.readFileSync(a2.slice(1), 'utf8') : a2);
-    print(await callTool(a1, args, actor));
+    print(await callTool(a1, args, actor, process.env.MINDMAP_ACTOR ? null : aiSession));
   } else {
     console.log(String(localized('Usage: node server/cli.js state | context | tools | call <tool> [JSON arguments or @file]')));
   }

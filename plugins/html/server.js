@@ -1,5 +1,5 @@
 // HTML viewer (server part): reads HTML files in the data folder maps/<map name>.data/ for the screen part, when the
-// HTML tag (EMBED_TAG.html) has the file type.
+// HTML tag (EMBED_TAG.html) names a file.
 // Never reads outside the data folder. AI agents and people write the HTML directly as files (this tool only reads)
 import fs from 'node:fs';
 import path from 'node:path';

@@ -22,6 +22,21 @@ const INDEX = path.join(BACKUPS, 'index.json');
  */
 export const ROLES = ['readme', 'skill', 'source', 'program'];
 
+/**
+ * An imported map may come from someone else. The AI reads and follows references with the role readme or skill on its
+ * own, and programs can be run, so these roles are taken away: linked files become source, internal files become
+ * internal. The files stay linked, and the user can choose the roles again. Returns how many were changed.
+ */
+export function resetImportedRefRoles(doc) {
+  let count = 0;
+  for (const r of doc.refs || []) {
+    if (!['readme', 'skill', 'program'].includes(r.role)) continue;
+    r.role = r.internal ? 'internal' : 'source';
+    count++;
+  }
+  return count;
+}
+
 const SKIP_DIRS = new Set(['node_modules', '.git', '__pycache__', '.venv', 'venv', '.idea', '.vs']);
 const BINARY_EXT = new Set(['.pdf', '.doc', '.docx', '.xls', '.xlsx', '.xlsm', '.ppt', '.pptx', '.png', '.jpg', '.jpeg', '.gif', '.bmp', '.webp', '.ico', '.zip', '.7z', '.exe', '.dll', '.mp3', '.mp4', '.mov', '.wav']);
 const EXEC_EXT = new Set(EXEC_EXTS); // Executable files, which are shown in their folder instead of being opened (list in shared/model.js)

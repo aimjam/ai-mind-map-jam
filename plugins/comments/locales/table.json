@@ -60,7 +60,6 @@
   {"en":"Preview the message","ja":"実際に送られる文面を見る"},
   {"en":"Send to","ja":"送信先"},
   {"en":"Overall instructions (optional)","ja":"全体への指示（任意）　例: 変更したノードには ✅ を付けて"},
-  {"en":"Open the AI's terminal tab to start it before sending.","ja":"送信先のAIがまだ起動していません。右側でそのAIのタブを開いて起動してから送信してください。"},
   {"en":"Show this item in the map","ja":"画面でこの対象を表示"},
   {"en":"Remove this comment","ja":"このコメントを削除"},
   {"en":"Insert without sending (press Enter yourself)","ja":"入力欄に入れるだけ（Enter は自分で押す）"},

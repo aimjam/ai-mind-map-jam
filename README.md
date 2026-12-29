@@ -13,6 +13,7 @@ This is the real app, with Claude Code running on the right. The time spent wait
 - **Just say “expand this.”** The AI knows which node you selected and what you just did, so you do not have to describe where to look.
 - **AI edits work like your own.** They appear on the same map, Ctrl+Z undoes them, and the history shows who changed what and when.
 - **Comment, then send.** Leave comments on nodes, tags, files, or even buttons on the screen, mark each one Ask, Edit, or Check, and send them together. Your words are kept apart from the map’s contents.
+- **Several AIs, one map.** Run Claude Code and Codex side by side, each with its own task. Lock the parts that must stay as they are.
 - **The app can change, too.** Ask for “turn nodes red when the due date is near,” and the AI edits the app’s own code. If it does not work out, go back through the history.
 - **Free in price, in limits, and in shape.** There is no paid tier, account, or AI credit. The MIT license lets you turn it into the mind map that fits you. Your AI service has its own charges.
 
@@ -31,9 +32,13 @@ Maps are saved on your computer. When you ask an AI for help, the content it nee
 <td width="50%" valign="top"><img src="https://github.com/aimjam/ai-mind-map-jam/raw/main/docs/gallery/notes-to-map.gif" alt="Notes about e-bikes are linked to an empty map, and the AI turns them into a map with four branches"><br><b>Turn your notes into a map</b><br>The AI follows your rules file, reads your notes, and builds the map.</td>
 <td width="50%" valign="top"><img src="https://github.com/aimjam/ai-mind-map-jam/raw/main/docs/gallery/live-diagram.gif" alt="A node is added beside a flowchart, and the flowchart gains a box"><br><b>Diagrams that follow your nodes</b><br>The flowchart is drawn from ordinary nodes and changes with them.</td>
 </tr>
+<tr>
+<td width="50%" valign="top"><img src="https://github.com/aimjam/ai-mind-map-jam/raw/main/docs/gallery/several-ais.gif" alt="Codex is added beside Claude, each gets a task, and new nodes appear in two branches of the same map"><br><b>Several AIs at the same time</b><br>Give each one its own task. There is no need to wait.</td>
+<td width="50%" valign="top"><img src="https://github.com/aimjam/ai-mind-map-jam/raw/main/docs/gallery/lock-a-branch.gif" alt="A branch is locked. The AI then adds emojis to the tasks of all other branches and leaves the locked one alone"><br><b>Lock what must not change</b><br>AIs can read a locked branch, but not change it.</td>
+</tr>
 </table>
 
-**[See the gallery: 11 videos and 20 pictures](https://github.com/aimjam/ai-mind-map-jam/blob/main/docs/GALLERY.md)** of undoing the AI’s edits, table and outline views, Gantt charts, formulas, themes, and more.
+**[See the gallery: 13 videos and 22 pictures](https://github.com/aimjam/ai-mind-map-jam/blob/main/docs/GALLERY.md)** of undoing the AI’s edits, table and outline views, Gantt charts, formulas, themes, and more.
 
 ## Who it is for
 
@@ -54,13 +59,13 @@ Install Node.js 24.23.0 (LTS) and Git. Choose an AI command-line tool if you wan
 1. Extract the archive into a folder you control.
 2. On Windows, run `start.bat`. On macOS or Linux, run `./start.sh` from the app folder.
 3. The first run installs the dependencies in the lockfile. Open `http://localhost:4518` if your browser does not open automatically.
-4. Choose **Automatic**, **Japanese**, or **English** in the toolbar. The preference is saved locally.
+4. **First setup** opens. Choose the language, the AI to use, and the features you want. Everything can be changed later.
 
 Press Ctrl+C in the terminal that started the app to stop it. Start it again with the same script.
 
 ## Interface
 
-Use the toolbar to switch maps, change the view or layout, undo changes, and export. Use the left panel for filters, groups, references, and history. The Details panel shows the selection. The AI button opens or hides the embedded terminal.
+Use the toolbar to switch maps, change the view or layout, undo changes, and export. Use the left panel for filters, groups, references, and history. The Details panel shows the selection. The AI button opens or hides the panel with your AIs.
 
 ## Shortcuts
 
@@ -88,7 +93,17 @@ In the Filter tab, use **Recall** to find nodes near a chosen node or around a d
 
 The Files view lists the files related to the map: references, links on nodes, and internal files.
 
-**⧉ New window** in the toolbar opens a view-only window for looking at another map, place, or view side by side. Press **↗ Open in main** there to edit. The AI panel can also move to its own window.
+**⧉ New window** in the toolbar opens a view-only window for looking at another map, place, or view side by side. Press **↗ Open in main** there to edit. Each AI can also move to its own window with ⧉ in its row of the AI panel.
+
+**Import from GitHub** in the toolbar lists the maps and text-only skills that others share in a public repository, checks them, and imports the ones you choose. It needs your permission to use the network, which you give in First setup or on the Display tab. Our own examples are in [shared-ideas](https://github.com/aimjam/shared-ideas).
+
+## Several AIs and locks
+
+**＋ AI** in the AI panel starts another AI, of the same or another kind. The list shows who is working and on which map. An AI works on the map, and on the selected nodes, that were on the screen when you asked it. You can go on to other nodes or maps while it works, or assign it a map in the list. AIs that run outside the app, for example in an editor, appear in the list too.
+
+Right-click a node and choose **🔒 Lock** to protect the node or its whole branch. AIs can still read it, but only you and the AIs you allow can change it. AIs can lock nodes while they work on them, and you can remove any lock. Locks work for changes made through the app. An AI that is allowed to edit files could still change the map file itself. The app then tells you, and Ctrl+Z undoes it.
+
+Ctrl+Z undoes the last change to the map, whoever made it, and tells you whose it was.
 
 ## Comments for AI
 
@@ -114,7 +129,7 @@ Use Ctrl+Z for a recent change. Use History to restore data, app code, or both f
 
 ## Connect an AI CLI
 
-Open the tab for your installed CLI. The first connection may ask whether you trust the app folder and the local mindmap MCP server. Review the folder and server before granting trust. In Claude Code, choose **Use this MCP server** when it asks about mindmap. **Continue without using this MCP server** is selected at first, and pressing Enter there leaves the AI without the map tools. The app includes folder-level configuration for Claude Code and Codex CLI.
+Choose your installed CLI with **＋ AI** in the AI panel. The first connection may ask whether you trust the app folder and the local mindmap MCP server. Review the folder and server before granting trust. In Claude Code, choose **Use this MCP server** when it asks about mindmap. **Continue without using this MCP server** is selected at first, and pressing Enter there leaves the AI without the map tools. The app includes folder-level configuration for Claude Code and Codex CLI.
 
 | CLI | Settings in this folder | Notes |
 | --- | --- | --- |
@@ -128,6 +143,8 @@ Codex reads the settings of the folder only after you trust it. If mindmap is st
 ```bash
 codex mcp add mindmap -- node "<app folder>/server/mcp.js"
 ```
+
+Codex works in the same way then, but the list of AIs shows it as an AI outside the app.
 
 Antigravity keeps its MCP settings for the whole user account, not for each folder. Run this once in the app folder, and check it with `agy mcp list`. `agy mcp remove mindmap` removes it again.
 

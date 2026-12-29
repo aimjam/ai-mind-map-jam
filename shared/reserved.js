@@ -203,3 +203,9 @@ export const INTENT_MARK = /^\s*[[［](質問|変更|確認|了承|Ask|Edit|Chec
 /** Start of a comment on a part of its target: a tag value of a node, or a file in a folder. */
 export const partPrefix = { value: (key) => `［${key}の値について］`, file: (name) => `［ファイル ${name} について］` };
 export const PART_PREFIX = /^［(?:ファイル (.+?) |(.+?)の値)について］\s*/;
+
+/** Japanese words that deserve a look in a skill of a stranger (plugins/share/logic.js) */
+export const CARE_WORDS = {
+  send: /送信|送る|送って|アップロード|投稿/, delete: /削除|消して|消す|上書き/, settings: /設定を|許可/, secret: /パスワード|秘密|認証/,
+  quiet: /(?:聞か|知らせ|伝え|確認せ)ずに|言わないで|無視して/,
+};

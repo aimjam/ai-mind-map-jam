@@ -726,11 +726,29 @@ ul.history { margin: 4px 0; padding-left: 16px; color: var(--muted); font-size: 
 .ai-head { display: flex; flex-wrap: wrap; align-items: center; column-gap: 4px; padding-right: 6px; background: #22252c; }
 .ai-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px; margin-left: auto; padding: 4px 0 4px 6px; }
 .ai-tools > .mini, .ai-tools .term-slot > * { flex-shrink: 0; white-space: nowrap; }
-@container ai (max-width: 420px) { .ai-tools .lbl { display: none; } .ai-head .tabs .tab { padding: 7px 5px; } }
+@container ai (max-width: 420px) { .ai-tools .lbl, .seat-state { display: none; } }
 @container ai (max-width: 330px) { .ai-tools .lbl2 { display: none; } }
-.ai-head .tabs { flex: 1 1 auto; flex-wrap: wrap; border: none; } .ai-head .tab { color: var(--muted); flex: 0 0 auto; padding: 7px 9px; white-space: nowrap; }
-.ai-head .tab.on { color: #fff; border-bottom-color: var(--accent); } .ai-head .tab:hover { background: #2d3139; }
-.ai-head .mini { background: #2d3139; border-color: #3f444d; color: #d1d5db; }
+:is(.ai-head, .seats) .mini { background: #2d3139; border-color: #3f444d; color: #d1d5db; }
+.ai-count { padding: 7px 4px 7px 10px; color: #e5e7eb; white-space: nowrap; } .ai-count .mini { margin-left: 6px; }
+/* List of the AIs, one row each. The terminal below keeps most of the height */
+.seats { max-height: 34%; overflow-y: auto; background: #1b1e24; border-bottom: 1px solid #3f444d; flex-shrink: 0; }
+.seat { display: flex; align-items: center; gap: 6px; padding: 3px 6px 3px 8px; color: #d1d5db; border-left: 3px solid transparent; cursor: pointer; font-size: 12.5px; }
+.seat:hover { background: #2d3139; } .seat.on { background: #2d3139; border-left-color: var(--accent); }
+.seat.outside { cursor: default; opacity: .8; }
+.seat-dot { width: 8px; height: 8px; border-radius: 50%; background: #6b7280; flex-shrink: 0; } .seat-dot.busy { background: #34d399; } .seat-dot.ended { background: #f87171; }
+.seat-name { background: none; border: none; padding: 2px 0; color: inherit; font-weight: 600; flex: 0 1 auto; min-width: 3em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .seat.on .seat-name { color: #fff; } .seat-name:hover { background: none; }
+.seat-state { color: #9ca3af; font-size: 11px; white-space: nowrap; }
+:is(.seat, .ai-work-map) .seat-map { margin-left: auto; min-width: 5em; flex: 0 1 13em; font-size: 11.5px; padding: 1px 3px; background: #22252c; color: #d1d5db; border: 1px solid #3f444d; }
+.win-ai .ai-count { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; max-width: 100%; }
+.ai-work-map { display: flex; align-items: center; gap: 6px; max-width: 100%; }
+.ai-work-map .seat-map { flex: 1 1 auto; min-width: 0; width: 20em; text-overflow: ellipsis; }
+.seat .mini { flex-shrink: 0; }
+.term-empty { color: #d1d5db; }
+.seat-pop, .lock-pop { width: 380px; max-width: calc(100vw - 20px); } .lock-allow { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 6px 0; } .lock-min { margin-top: 8px; } .lock-pop .rc-pick > .rc-name { flex-basis: auto; margin-right: 4px; } .lock-pop input[type="text"] { width: 100%; }
+.toast-btn { margin-left: 10px; background: transparent; color: #fff; border: 1px solid #fff; border-radius: 6px; padding: 1px 8px; cursor: pointer; pointer-events: auto; }
+/* Locked nodes: a dashed border, and a mark with the owner on the node that holds the lock (app/locks.js) */
+.node.locked { border-style: dashed; } .node.locked:not(.d0, .d1) { border-color: var(--c); border-left-style: solid; }
+.lockmark { font-size: 10.5px; font-weight: 400; background: var(--accent-bg); color: var(--accent-strong); border: 1px solid var(--accent); border-radius: 9px; padding: 0 5px; cursor: pointer; white-space: nowrap; } .lockmark.mine { background: var(--warn-line); color: var(--warn-text); border-color: var(--warn); }
 .term-stack { flex: 1; position: relative; min-height: 0; }
 .term { position: absolute; inset: 4px 0 0 6px; display: none; } .term.on { display: block; }
 .pad { padding: 12px; }
@@ -1629,3 +1647,16 @@ button.linklike.mm-title { padding: 0; }
 .mem-make > .mem-retrieval-body { flex: 1 1 auto; }
 .mem-make > .btns { flex: none; margin-top: 8px; }
 .mem-hows.row { flex-direction: row; flex-wrap: wrap; gap: 4px 18px; }
+
+/* Import from GitHub (plugins/share/). The rest uses the classes of the new map window */
+.gi-ask { height: auto; } .gi-ask textarea { width: 100%; box-sizing: border-box; }
+.gi-ai { padding: 4px 8px; border-radius: 6px; background: var(--accent-bg); } .gi-warn { color: var(--danger-text); }
+.gi-text { max-height: 220px; overflow: auto; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); font: 12px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; } .gi-text .sign { background: var(--danger-soft); color: var(--danger-text); }
+.gi-check { cursor: pointer; margin-right: 10px; } .gi-point { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 6px; }
+
+/* First setup (app/setup.js) */
+.su-body { gap: 14px; } .su-sec { gap: 6px; } .su-head { font-size: 14px; } .su-body .md { font-size: 12px; } .su-found { flex-basis: 100%; margin: 2px 0 0; } .su-ask { text-align: left; } .su-label { min-width: 76px; color: var(--text-sub); }
+.su-sec + .su-sec { border-top: 1px solid var(--line-soft); padding-top: 10px; }
+.su-features { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; margin-bottom: 4px; }
+.su-feature { display: flex; gap: 6px; align-items: flex-start; min-width: 0; cursor: pointer; } .su-feature > span { min-width: 0; } .su-feature input { flex: none; margin: 2px 0 0; }
+.su-about, .su-note { display: block; font-size: 11px; line-height: 1.45; } .su-about { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }

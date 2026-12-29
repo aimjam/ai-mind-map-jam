@@ -44,7 +44,9 @@ Maps are in `<app folder>/maps/<map name>.json` (format: `DATA_FORMAT.md` in thi
 3. Call `get_outline` (with `map`; for large maps `nodeId` for one branch or `depth`) for the structure and node IDs.
 4. If `list_refs` (with `map`) has references with the role `readme`, read and follow them before you work.
 
-**Always give `map`.** Without it, most tools (get_outline, get_node, query_nodes, add_node, update_node, set_meta, move_node, delete_node, batch, undo, and others) use the map that is open on the screen, which the user may change at any time.
+**Give `map`, or set your work map.** Without `map`, tools use your work map: the map that was on the screen when the user asked you (or, if the app cannot tell when that was, when you called `get_state`). If the user assigns a map to you, call `set_work_map` with `map` once, and calls without `map` go there from then on.
+
+Other AIs can work in the app at the same time (`list_agents`). Nodes can be locked by the user or by another AI. If a change is refused because of a lock, do not work around it, and tell the user. Lock nodes yourself (`lock_nodes`, with a short `reason`) only while others must not change them, and unlock them when you finish. `undo` works only for your own last change.
 
 ## 3. Reading (keep it small)
 

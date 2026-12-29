@@ -85,7 +85,6 @@
   {"en":"{count} originals are not assigned to any part","enOne":"{count} original is not assigned to any part","ja":"割り当てていない原本が {count} 件あります"},
   {"en":"Read originals","ja":"原本を読む"},
   {"en":"Search the deep layer","ja":"深層を探す"},
-  {"en":"Rebuild with AI","ja":"AIで再構成","when":[{"file":"plugins/memory/retrieval-panel.js","ja":"AIで知識を再構成"}]},
   {"en":"Merge","ja":"統合"},
   {"en":"Split","ja":"分割"},
   {"en":"Tidying history","ja":"整理の履歴"},
@@ -430,5 +429,17 @@
   {"en":"{tag}: {originals} ({count} of them now on the surface)","ja":"{tag}: {originals}（うち {count} 件は今、浮かべて表層にあります）"},
   {"en":"{count} of the originals are on the surface","enOne":"{count} of the originals is on the surface","ja":"原本のうち {count} 件は表層にあります"},
   {"en":"Moves {count} marked branches to the deep layer without making knowledge nodes.","enOne":"Moves {count} marked branch to the deep layer without making knowledge nodes.","ja":"「深層へ」の枝 {count} 件を、知識ノードを作らずに深層へ移します。"},
-  {"en":"In the deep layer: {branches} ({nodes})","ja":"深層に沈めた枝: {branches}（{nodes}）"}
+  {"en":"In the deep layer: {branches} ({nodes})","ja":"深層に沈めた枝: {branches}（{nodes}）"},
+  {"en":"Rebuild with AI","ja":"AIで知識を再構成"},
+  {"en":"Rebuild with AI…","ja":"AIで知識を再構成…"},
+  {"en":"Ask AI to rebuild this knowledge?","ja":"この知識の再構成を、AIに頼みますか？"},
+  {"en":"What happens","ja":"起きること"},
+  {"en":"What does not happen","ja":"起きないこと"},
+  {"en":"Undo","ja":"戻せるか"},
+  {"en":"The request goes to the AI in the terminal. It reads {count} originals ({chars} characters) and rewrites the note, and if needed the heading, of “{name}”. This uses some of your AI plan.","ja":"右のAIに依頼を送ります。AIは原本{count}件（{chars}文字）を読み、「{name}」のメモを書き直します。必要なら見出しも変えます。AIの利用枠を少し使います。"},
+  {"en":"The originals and other nodes are not changed or deleted.","ja":"原本やほかのノードは、変わりません。消えません。"},
+  {"en":"Ctrl+Z restores the note and heading. What was sent to the AI cannot be taken back.","ja":"メモと見出しは、Ctrl+Z で元に戻せます。AIに送った内容は取り消せません。"},
+  {"en":"Read the whole request","ja":"送る文章を全部読む"},
+  {"en":"Send to AI","ja":"AIに送る"},
+  {"en":"Cancel","ja":"キャンセル"}
 ]

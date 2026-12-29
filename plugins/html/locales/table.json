@@ -11,7 +11,7 @@
   {"en":"Too many changes (up to 30 per 10 seconds)","ja":"書き換えが多すぎます（10秒に30回まで）"},
   {"en":"Could not apply the change","ja":"書き換えられませんでした"},
   {"en":"Could not read HTML: ","ja":"HTML を読めません: "},
-  {"en":"HTML to display in this node. Enter HTML directly, or use a map file path with a File tag.","ja":"ノードの中で動かす HTML（そのまま書く。型を「ファイル」にしたマップでは置き場のファイル名）"},
+  {"en":"HTML to display in this node. Enter HTML directly, or the path of a map file such as html/progress.html.","ja":"ノードの中で動かす HTML（そのまま書くか、html/progress.html のように置き場のファイル名を書く）"},
   {"en":"Height of the HTML or Markdown frame in pixels","ja":"HTML・Markdown の枠の高さ px"},
   {"en":"Frame width in pixels. Drag the lower-right corner to resize.","ja":"枠の幅 px（右下の角のドラッグでも変わる）"},
   {"en":"Put HTML files under maps/<map-name>.data/: {value1}","ja":"HTML のファイルは maps/<マップ名>.data/ の中に置いてください: {value1}"},

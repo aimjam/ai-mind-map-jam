@@ -20,9 +20,9 @@ export const pickRow = (name, body, title = '') => h('div', { class: 'rc-pick', 
 
 /** Number of results with that filter, counted like the actual display, including branch filters */
 function countWith(filter) {
-  const { filter: f } = S.ui, shown = S.shown;
-  S.ui.filter = filter; S.shown = new Set(); // Replaced only while counting (nothing is drawn meanwhile)
-  try { return filterStats()?.matched ?? 0; } finally { S.ui.filter = f; S.shown = shown; }
+  const { filter: f } = S.ui, { shown, former } = S;
+  S.ui.filter = filter; S.shown = new Set(); S.former = new Map(); // Replaced only while counting (nothing is drawn meanwhile)
+  try { return filterStats()?.matched ?? 0; } finally { S.ui.filter = f; S.shown = shown; S.former = former; }
 }
 /**
  * One line that shows the result before pressing. set(text, filter) shows "text → N results", and set() restores the

@@ -111,6 +111,7 @@ on('ui', (p) => {
   if (keys.length && keys.every((k) => LIGHT.includes(k))) { syncSelection(); return; }
   render();
 });
+on('locks', () => { if (host && S.ui.view === 'outline') render(); });
 on('sel-preview', () => { if (host && S.ui.view === 'outline') syncSelection(); }); // Provisional selection while a key is held down
 
 registerView({ id: 'outline', get name() { return localized('Outline'); }, mount, render, navigate, reveal, textElement: (id) => host.querySelector(`[data-id="${id}"] .text`) });

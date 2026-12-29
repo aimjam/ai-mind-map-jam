@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.0
+
+- Several AIs can work at the same time, on the same map or on different ones. The AI panel is now a list: ＋ AI starts another one of any kind, and each row shows whether it is working and on which map. An AI keeps to the map and the selected nodes of the moment you asked it, so you can go on meanwhile. You can assign a map to an AI, and move each one to its own window, where you can change its map too. AIs outside the app appear in the list too.
+- Nodes and branches can be locked (🔒 in the context menu). AIs can read them, but only you and the AIs you allow can change them. AIs can lock nodes while they work, and those locks end when the AI ends or after 30 minutes without a change (you can choose another time). New tools: `lock_nodes`, `unlock_nodes`, `list_locks`, `set_lock_minutes`, `list_agents`, and `set_work_map`.
+- Ctrl+Z tells you whose change it undid. An AI can undo only its own last change.
+- Reloading the page or moving an AI to another window no longer sends stray characters to the prompt of Codex, which could interrupt it.
+- First setup opens at the first start: language, theme, AI to use, permission to open files, and all extensions, for all maps on this computer. It tells you when no AI is found, and can ask the AI to make your first map. Its text is in `guide/setup.en.md` and `guide/setup.ja.md`. First setup… on the Display tab opens it again.
+- Import from GitHub (an extension, on after you accept it in the first setup) lists the maps and text-only skills of a public repository, checks them, and imports what you choose. A separate AI without tools can check them for hidden instructions, and the import can be taken back.
+- References of an imported map lose the roles README, Skill, and Program and become Source, so that a map made by others cannot choose files that your AI has to follow.
+- At the first start, the side panels are closed. Filter and Details in the toolbar open them.
+- Restoring an earlier state shows which maps will change or disappear, and the buttons for restarting and for rebuilding knowledge explain what they do.
+- Nodes edited while a filter is on no longer disappear at once because of their new date or text.
+- Frames in nodes, such as a playing video of the HTML viewer, no longer start again when the node changes (in browsers that support it). `Diagram/HTML` accepts a path such as `html/name.html` without setting the type of the tag.
+
 ## 0.1.2
 
 - Ctrl+Z after a change by an AI undoes that change at once. Showing or expanding nodes that were already open no longer adds empty steps to the undo history.

@@ -5,7 +5,7 @@
 // "default": true, "requires": [], "permissions": [], "client": "client.js" }
 // Each map stores its state and settings in doc.plugins = { <id>: { on: true|false, settings: {…}, approved:
 // [permission…] } }.
-// For plugins not listed there, plugins in config.json ({ <id>: true|false }) decides, then default in plugin.json
+// For plugins not listed there, the first setup of this computer (setup.js) decides, then plugins in config.json ({ <id>: true|false }) decides, then default in plugin.json
 // (true if missing).
 // The browser (app/plugins.js) gets the list with plugin_list and loads client.js of the plugins that are on.
 // It reports their status (running or error) with plugin_report, which is kept here in memory only.
@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as files from './refs.js';
+import { readAgents, readGuide, readSetup, writeSetup } from './setup.js';
 import { textFor, localizedError, textIn, storedText, registerTable } from '../../shared/t.js';
 
 const { t: localized } = textFor(import.meta.url);
@@ -42,6 +43,7 @@ export function scanPlugins(locale) {
         version: Number(j.version) || 1, dataVersion: Number(j.dataVersion) || 1,
         default: j.default !== false, requires: (Array.isArray(j.requires) ? j.requires : []).map(String),
         permissions: perms.filter((p) => PERMISSIONS[p]),
+        ...(j.recommended === true ? { recommended: true } : {}), // Checked at first in the first setup (app/setup.js)
         hasTable: fs.existsSync(path.join(DIR, name, 'locales', 'table.json')),
         client: j.client === undefined ? (fs.existsSync(path.join(DIR, name, 'client.js')) ? 'client.js' : null) : j.client ? String(j.client) : null,
         ...(j.id && j.id !== name ? { warning: localized('plugin.json declares ID {value1}. The app uses the folder name, {value2}.', { value1: (j.id), value2: (name) }).in(locale) } : {}),
@@ -59,10 +61,12 @@ function configDefaults() {
   try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'config.json'), 'utf8')).plugins || {}; } catch { return {}; }
 }
 
-/** Whether the plugin is on in the map: map setting, then config.json, then default in plugin.json. */
+/** Whether the plugin is on in the map: map setting, then first setup of this computer, then config.json, then default in plugin.json. */
 function isOn(doc, m, cfg) {
   const s = doc.plugins?.[m.id];
   if (s && typeof s.on === 'boolean') return s.on;
+  const setup = readSetup().on[m.id];
+  if (typeof setup === 'boolean') return setup && !m.error && (m.requires || []).every((id) => doc.plugins?.[id]?.on ?? readSetup().on[id] ?? true);
   if (typeof cfg[m.id] === 'boolean') return cfg[m.id];
   return m.default !== false && !m.error;
 }
@@ -121,10 +125,12 @@ export function setPlugin(doc, a, actor) {
     if (off.length && !a.withRequires) throw localizedError(localized('Extension “{value1}” depends on disabled extensions: {value2}. Set withRequires: true to enable them together.', { value1: m.name, value2: off.map((r) => `${list.find((x) => x.id === r).name} (${r})`).join(', ') }));
     // Permissions
     const e = entry(m.id);
-    const need = m.permissions.filter((p) => !approvedOf(doc, m.id).includes(p));
+    // The first setup does not let an AI turn on a plugin that this map keeps off
+    const granted = actor === 'user' ? approvedOf(doc, m.id) : approvedInMap(doc, m.id);
+    const need = m.permissions.filter((p) => !granted.includes(p));
     if (need.length) {
       if (actor !== 'user' || a.approve !== true) throw localizedError(localized('Extension “{value1}” requires permission “{value2}”. The user can grant it under Display → Extensions.', { value1: m.name, value2: need.map((p) => PERMISSIONS[p]).join(localized('”, “')) }));
-      e.approved = [...new Set([...approvedOf(doc, m.id), ...need])];
+      e.approved = [...new Set([...approvedInMap(doc, m.id), ...need])];
     }
     for (const r of off) { entry(r).on = true; changed.push(r); }
   }
@@ -338,10 +344,25 @@ export function autoPlan(doc, mapName) {
   }
   return out;
 }
-/** Permissions granted to the plugin in this map. */
-export function approvedOf(doc, id) {
-  const approved = doc.plugins?.[id]?.approved;
-  return Array.isArray(approved) ? approved : [];
+const approvedInMap = (doc, id) => { const list = doc.plugins?.[id]?.approved; return Array.isArray(list) ? list : []; };
+/** Permissions granted to the plugin: in this map, or for all maps of this computer in the first setup. */
+export const approvedOf = (doc, id) => [...new Set([...approvedInMap(doc, id), ...(readSetup().approved[id] || [])])];
+
+/** First setup: all plugins with the present answer for all maps, and the guide if asked for. */
+export function pluginSetup(locale, { guide = false } = {}) {
+  const s = readSetup(), cfg = configDefaults();
+  const features = scanPlugins(locale).filter((m) => !m.error).map((m) => {
+    const standard = cfg[m.id] ?? (m.default || !!m.recommended);
+    const usual = s.at ? cfg[m.id] ?? m.default : standard; // A plugin added after the answer is not turned on by itself if it needs permissions
+    return { id: m.id, name: m.name, description: m.description, requires: m.requires, permissions: m.permissions, standard, on: s.on[m.id] ?? usual };
+  });
+  return { at: s.at, features, ...(guide ? { guide: readGuide(locale), agents: readAgents() } : {}) };
+}
+/** Only the user can answer, because this grants permissions. */
+export function setPluginSetup(a, actor, locale) {
+  if (actor !== 'user') throw localizedError(localized('Only the user can answer the first setup, in the browser.'));
+  writeSetup((a.on || []).map(String), scanPlugins().filter((m) => !m.error));
+  return pluginSetup(locale);
 }
 
 /** Short summary for get_state (map_summary): plugins that are on and plugins with errors. */

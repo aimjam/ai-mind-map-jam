@@ -3,27 +3,28 @@ import { S, on, send, setUI, h, notify, VIEW_NOTE } from '/app/core.js';
 import { sendSelectionToAI } from '/app/actions.js';
 import { barItems, barItemsFor } from '/app/core.js';
 import { stripControls } from '/shared/model.js';
-import { IS_AI, IS_VIEW } from '/app/subwindow.js';
+import { IS_AI, IS_VIEW, SEAT } from '/app/subwindow.js';
 import { aiAway, openAIWindow, bringAIBack } from '/app/windows.js';
-import { SHELL_LABEL } from '/shared/reserved.js';
+import { isShell, kindButtons, openAddAI, openSeat, ownSeats, seatMapSelect, seatName, seatOf, seatRows } from '/app/seats.js';
+import { lockCountButton } from '/app/locks.js';
 import { textFor, unpackText } from '/shared/t.js';
 
-const { t: localized } = textFor(import.meta.url);
+const { t: localized, tn } = textFor(import.meta.url);
 
-const terms = new Map(); // agent -> { term, fit, el, started, exited }
-let host, stack, tabsEl;
-function agentLabel(id) {
-  const label = S.config.agents?.[id]?.label;
-  return id === 'shell' && ['Shell', SHELL_LABEL].includes(label) ? localized('Shell') : label || id;
-}
-// The window that shows the AI terminal decides its size (nothing is sent while it is hidden or in another window, so
-// that two windows do not compete for the width)
-const shown = () => !aiAway() && host.clientWidth > 50;
+const terms = new Map(); // Seat ID (server/seats.js) -> { term, fit, el, started, exited }
+let host, stack, listEl, countEl;
+/** AI on display: the one chosen in the list, or the one of this AI-only window */
+const current = () => (IS_AI ? SEAT : S.ui.agent);
+// The window that shows the terminal of an AI decides its size (nothing is sent while it is hidden or in another
+// window, so that two windows do not compete for the width)
+const shown = (agent) => agent === current() && !aiAway(agent) && host.clientWidth > 50;
 let pasting = false; // Pasting from this window (such as sending comments) works even while the terminal is in another window
+let lastSize = null; // Size of the terminal shown last, also used for those that start while hidden
 function fitNow(agent) {
   const t = terms.get(agent);
-  if (!t || !shown()) return;
+  if (!t || !shown(agent)) return;
   try { t.fit.fit(); } catch { return; }
+  lastSize = { cols: t.term.cols, rows: t.term.rows };
   const size = t.term.cols + 'x' + t.term.rows;
   if (t.started && t.size !== size) { t.size = size; send({ type: 'pty', op: 'resize', agent, cols: t.term.cols, rows: t.term.rows }); }
 }
@@ -38,6 +39,28 @@ const unicodeReady = fetch('/vendor/xterm-unicode11/lib/addon-unicode11.js')
   .then((code) => { new Function(code).call(window); return window.Unicode11Addon?.Unicode11Addon || null; })
   .catch((err) => { console.warn(localized('Could not load the Unicode 11 terminal add-on. Run npm ci:'), err.message); return null; });
 let Unicode11 = null;
+
+// Rebuild the screen without answering old terminal queries at the current prompt. Install the
+// handlers in xterm's write queue so live output on either side still gets its replies. Keyboard
+// input and paste stay connected even if parsing the history takes more than one frame.
+function replay(term, data) {
+  const handlers = [];
+  term.write('', () => {
+    term.reset();
+    const parser = term.parser;
+    const ignore = () => true;
+    for (const id of [
+      { final: 'c' }, { prefix: '>', final: 'c' }, // Device attributes
+      { final: 'n' }, { prefix: '?', final: 'n' }, // Status and cursor position
+      { intermediates: '$', final: 'p' }, { prefix: '?', intermediates: '$', final: 'p' }, // Mode reports
+    ]) handlers.push(parser.registerCsiHandler(id, ignore));
+    handlers.push(parser.registerCsiHandler({ final: 't' }, ([op]) => [14, 16, 18].includes(op)));
+    handlers.push(parser.registerDcsHandler({ intermediates: '$', final: 'q' }, ignore));
+    // Keep color changes, suppress color queries.
+    for (const id of [4, 10, 11, 12]) handlers.push(parser.registerOscHandler(id, (s) => s.split(';').includes('?')));
+  });
+  term.write(data, () => { for (const handler of handlers) handler.dispose(); });
+}
 
 function create(agent) {
   const el = h('div', { class: 'term' });
@@ -57,7 +80,7 @@ function create(agent) {
   const t = { term, fit, el, started: false, exited: false };
   term.onData((data) => {
     if (t.exited) { if (data === '\r') start(agent, true); return; }
-    if (aiAway() && !pasting) return; // Prevents automatic replies to terminal queries from arriving once per window
+    if (aiAway(agent) && !pasting) return; // Prevents automatic replies to terminal queries from arriving once per window
     send({ type: 'pty', op: 'input', agent, data });
   });
   // Ctrl+C copies if text is selected, and Ctrl+V pastes, as usual on Windows
@@ -76,37 +99,73 @@ function start(agent, restart = false) {
   if (restart) { t.term.reset(); t.exited = false; t.started = false; }
   if (t.started) return;
   t.started = true;
-  const see = shown();
-  if (see) { try { t.fit.fit(); } catch { /* Hidden */ } t.size = t.term.cols + 'x' + t.term.rows; }
-  send({ type: 'pty', op: 'start', agent, locale: S.locale, ...(see ? { cols: t.term.cols, rows: t.term.rows } : {}) });
+  const see = shown(agent);
+  if (see) { try { t.fit.fit(); lastSize = { cols: t.term.cols, rows: t.term.rows }; } catch { /* Hidden */ } }
+  else if (lastSize && !aiAway(agent)) t.term.resize(lastSize.cols, lastSize.rows);
+  const sized = see || (lastSize && !aiAway(agent));
+  if (sized) t.size = t.term.cols + 'x' + t.term.rows;
+  send({ type: 'pty', op: 'start', agent, locale: S.locale, ...(sized ? { cols: t.term.cols, rows: t.term.rows } : {}) });
 }
 
 function show(agent) {
-  if (!S.config.agents?.[agent]) {
-    // If the saved AI is no longer in config.json, use the first one. Update the state too, so that the restart
-    // button refers to the right AI.
-    agent = Object.keys(S.config.agents || {})[0];
-    if (agent) setUI({ agent });
+  const seat = ownSeats().find((s) => s.id === agent);
+  if (!seat && !IS_AI) {
+    // The saved AI is gone. Use the first one, and update the state too, so that the buttons refer to the right AI
+    agent = ownSeats()[0]?.id || null;
+    if (agent !== S.ui.agent) setUI({ agent });
   }
-  if (!agent) return;
+  for (const [a, x] of terms) x.el.classList.toggle('on', a === agent && !aiAway(a));
+  drawList();
+  if (!agent || (IS_AI && !seat) || aiAway(agent)) return;
   const t = terms.get(agent) || create(agent);
-  for (const [a, x] of terms) x.el.classList.toggle('on', a === agent);
-  tabsEl.querySelectorAll('.tab').forEach((b) => b.classList.toggle('on', b.dataset.agent === agent));
-  requestAnimationFrame(() => { fitNow(agent); start(agent); t.term.focus(); });
+  t.el.classList.add('on');
+  requestAnimationFrame(() => { fitNow(agent); if (!t.exited) start(agent); t.term.focus(); });
+}
+const pick = (id) => { if (id !== S.ui.agent) setUI({ agent: id }, { type: 'agent', agent: id }); show(id); };
+
+/** List of the AIs above the terminal, and the text shown instead of a terminal */
+function drawList() {
+  const id = current(), own = ownSeats();
+  if (!IS_AI) {
+    listEl.replaceChildren(...seatRows(id, pick));
+    countEl.replaceChildren(h('b', {}, tn('{count} AIs', S.seats.length)), ' ', h('span', { class: 'muted' }, S.seats.some((s) => s.busy) ? localized('({count} working)', { count: S.seats.filter((s) => s.busy).length }) : ''), lockCountButton() || '');
+  } else {
+    const seat = own.find((s) => s.id === id);
+    countEl.replaceChildren(h('b', {}, seatName(id)));
+    if (seat) countEl.append(h('label', { class: 'ai-work-map' }, localized('Work map'), seatMapSelect(seat)));
+  }
+  stack.querySelector('.term-empty')?.remove();
+  const empty = (...c) => stack.append(h('div', { class: 'term-empty pad' }, c));
+  if (IS_AI && !own.some((s) => s.id === id)) empty(h('p', {}, localized('This AI has ended. You can close this window.')));
+  else if (!own.length) empty(h('p', {}, localized('No AI is running here. Choose one to start.')), kindButtons());
+  else if (!IS_AI && aiAway(id)) empty(h('p', {}, localized('This conversation is in another window.')), h('button', { onclick: () => bringAIBack(id) }, localized('↩ Return it here')));
+}
+/** The list of AIs changed: remove terminals of AIs that ended, and keep the others running in the background */
+function syncSeats() {
+  const own = new Set(ownSeats().map((s) => s.id));
+  for (const [id, x] of terms) if (!own.has(id)) { x.term.dispose(); x.el.remove(); terms.delete(id); }
+  if (own.has(current())) drawList(); else show(current());
+}
+
+/** Open the AI panel with an AI of this kind (config.json): one that is already in the list, or a new one. */
+export function chooseAgent(kind) {
+  const own = ownSeats().filter((s) => s.kind === kind), seat = own.find((s) => s.id === S.ui.agent) || own[0];
+  setUI({ aiOpen: true });
+  if (seat) pick(seat.id); else openSeat(kind);
 }
 
 /** Whether the terminal of the AI has been started in this window. */
-export const agentReady = (agent) => { const t = terms.get(agent); return !!t && t.started && !t.exited; };
+export const agentReady = (agent) => { const t = terms.get(seatOf(agent)?.id); return !!t && t.started && !t.exited; };
 
 /**
  * Paste text with several lines into the AI input. submit: true also sends Enter.
  * Plain line breaks would submit each line, so use bracketed paste, which the CLI recognizes as a paste.
  * If the CLI does not support it, send the text as one line.
  */
-/** AI that receives requests sent without a dialog (current AI tab, except the shell) */
+/** AI that receives requests sent without a dialog (the one chosen in the list, except a shell), or undefined */
 export function defaultAgent() {
-  const agents = Object.entries(S.config.agents || {}), isShell = (id) => id === 'shell';
-  return !isShell(S.ui.agent) && S.config.agents?.[S.ui.agent] ? S.ui.agent : (agents.find(([id]) => !isShell(id)) || agents[0])?.[0];
+  const own = ownSeats().filter((s) => !isShell(s.kind));
+  return (own.find((s) => s.id === S.ui.agent) || own[0])?.id;
 }
 export function pasteToAgent(agent, text, { submit = false } = {}) {
   // Text leaves for the AI here, so always remove control characters such as ESC. An end-of-paste sequence (ESC[201~)
@@ -115,10 +174,13 @@ export function pasteToAgent(agent, text, { submit = false } = {}) {
   // in shared/model.js).
   if (IS_VIEW) return { ok: false, reason: VIEW_NOTE };
   text = stripControls(text);
+  const seat = seatOf(agent);
+  if (!seat) return { ok: false, reason: localized('Start an AI in the AI panel before sending.') };
+  agent = seat.id;
   const t = terms.get(agent);
-  if (!agentReady(agent)) return { ok: false, reason: localized('Open the {agent} tab to start it before sending.', { agent: agentLabel(agent) }) };
+  if (!agentReady(agent)) return { ok: false, reason: localized('Choose {agent} in the list of AIs to start it before sending.', { agent: seatName(agent) }) };
   if (agent !== S.ui.agent) { setUI({ agent }, { type: 'agent', agent }); show(agent); }
-  const windowsCodex = S.platform === 'win32' && agent === 'codex';
+  const windowsCodex = S.platform === 'win32' && seat.kind === 'codex';
   const input = (data) => send({ type: 'pty', op: 'input', agent, data });
   if (t.term.modes.bracketedPasteMode) {
     // In Codex on Windows, xterm's paste turns line breaks into CR, like Enter, which can submit the text midway.
@@ -136,8 +198,8 @@ export function pasteToAgent(agent, text, { submit = false } = {}) {
   // Sending also works while the terminal is hidden, because the AI keeps running. The AI button in the toolbar shows
   // its reply.
   // When only filling in the input, show the terminal, because the user continues typing.
-  if (aiAway()) notify(submit ? localized('Sent to AI (it is in another window)') : localized('Inserted in the AI prompt in the other window. Continue there.'), 'success');
-  else if (S.ui.aiOpen === false && submit) notify(localized('Sent to {agent}. Open AI in the toolbar to view the reply.', { agent: agentLabel(agent) }), 'success');
+  if (aiAway(agent)) notify(submit ? localized('Sent to AI (it is in another window)') : localized('Inserted in the AI prompt in the other window. Continue there.'), 'success');
+  else if (S.ui.aiOpen === false && submit) notify(localized('Sent to {agent}. Open AI in the toolbar to view the reply.', { agent: seatName(agent) }), 'success');
   else { if (S.ui.aiOpen === false) setUI({ aiOpen: true }); setTimeout(() => { fitNow(agent); t.term.focus(); }, 50); }
   return { ok: true };
 }
@@ -148,7 +210,8 @@ export function mountTerminal(el) {
     host.append(h('p', { class: 'muted pad' }, localized('The terminal component could not load. Run npm ci in the app folder.')));
     return;
   }
-  tabsEl = h('div', { class: 'tabs' });
+  countEl = h('span', { class: 'ai-count' });
+  listEl = h('div', { class: 'seats' });
   stack = h('div', { class: 'term-stack' });
   // Plugin buttons, such as the one that sends the comments to AI with their number (barItems in app/core.js with
   // where: 'terminal').
@@ -161,38 +224,50 @@ export function mountTerminal(el) {
   const badge = h('span', { class: 'kb-badge', title: localized('Keyboard input goes to the AI terminal. Click the map to edit it.') }, '⌨', h('span', { class: 'lbl' }, localized(' Input active')));
   const selection = h('button', { class: 'mini', title: localized('Write references to selected nodes in the AI prompt. You write the rest. To ask AI to check them, press Ctrl+Shift+K.'), onclick: sendSelectionToAI }, localized('📎 Reference'), h('span', { class: 'lbl' }, localized(' selection')));
   const restart = h('button', { class: 'mini', title: localized('End this AI session and start a new one'), onclick: () => {
-    const agent = S.ui.agent;
+    const agent = current();
+    if (!terms.has(agent)) return;
     send({ type: 'pty', op: 'kill', agent });
     setTimeout(() => start(agent, true), 300);
   } }, localized('Restart'));
-  const move = IS_AI ? h('button', { class: 'mini', title: localized('Return AI to the main window and close this window. The AI keeps running.'), onclick: bringAIBack }, '↩', h('span', { class: 'lbl2' }, localized(' Return to main')))
-    : h('button', { class: 'mini', title: localized('Move AI to its own window, which leaves more room for the map here. The AI keeps running.'), onclick: openAIWindow }, '⧉', h('span', { class: 'lbl2' }, localized(' New window')));
-  host.append(h('div', { class: 'ai-head' }, tabsEl, h('div', { class: 'ai-tools' }, badge, slot, selection, restart, move)), stack);
+  const move = IS_AI ? h('button', { class: 'mini', title: localized('Return AI to the main window and close this window. The AI keeps running.'), onclick: () => bringAIBack() }, '↩', h('span', { class: 'lbl2' }, localized(' Return to main'))) : null;
+  const add = IS_AI ? null : h('button', { class: 'mini', 'data-key': 'ai-add', title: localized('Start another AI. They work at the same time.'), onclick: (e) => openAddAI(e.currentTarget) }, localized('＋ AI'));
+  host.append(...[h('div', { class: 'ai-head' }, countEl, add, h('div', { class: 'ai-tools' }, badge, slot, IS_AI ? null : selection, restart, move)), IS_AI ? null : listEl, stack].filter(Boolean));
   on('hello', async () => {
     Unicode11 = await unicodeReady;
-    tabsEl.replaceChildren(...Object.entries(S.config.agents || {}).map(([id]) => h('button', { class: 'tab', 'data-agent': id, onclick: () => { setUI({ agent: id }, { type: 'agent', agent: id }); show(id); } }, agentLabel(id))));
-    show(S.ui.agent);
+    show(current());
+    if (!IS_AI) requestAnimationFrame(() => { for (const id of S.runningAgents || []) if (seatOf(id)?.id === id && id !== current() && !terms.has(id)) { create(id); start(id); } }); // They keep running, so requests can go to them without opening them first
   });
+  on('seats', syncSeats);
+  on('locks', drawList); on('maps', drawList);
   on('pty', (m) => {
     const t = terms.get(m.agent);
     if (!t) return;
     if (m.op === 'data') t.term.write(m.data);
-    else if (m.op === 'replay') { t.term.reset(); t.term.write(m.data); }
+    else if (m.op === 'replay') replay(t.term, m.data);
     else if (m.op === 'exit') {
       t.exited = true;
       const hint = m.text ? unpackText(m.text) : m.hint;
       t.term.write(`\r\n\x1b[33m[${localized('Session ended{hint}', { hint: hint ? ': ' + hint : '' })}]\x1b[0m\r\n\x1b[90m${localized('Press Enter to restart.')}\x1b[0m\r\n`);
     }
   });
-  // After returning from another window, draw again at the width of this window (meanwhile the output was wrapped at
-  // the width of the other window)
-  on('ai-window', (away) => { if (!away) requestAnimationFrame(() => { for (const [a, t] of terms) if (t.started && !t.exited) { t.term.reset(); t.started = false; if (a === S.ui.agent) start(a); } }); });
-  if (IS_AI) on('ui', (p) => { if (p && 'agent' in p) show(S.ui.agent); }); // Follow changes of the receiving AI in the main window
+  // After an AI returned from another window, draw it again at the width of this window (meanwhile the output was
+  // wrapped at the width of the other window)
+  on('ai-window', ({ seat, away }) => {
+    const t = terms.get(seat);
+    if (!away && t?.started && !t.exited) { t.started = false; if (seat !== current()) start(seat); }
+    if (!IS_AI) show(current());
+  });
+  on('ui', (p) => {
+    if (!p) return;
+    if (!IS_AI && 'agent' in p) show(S.ui.agent);
+    else if ('map' in p) drawList();
+  });
   // Show the terminal even if hidden when the user continues typing there, for example after inserting the selection
   on('focus-terminal', () => {
-    if (aiAway()) { notify(localized('Inserted in the AI prompt in the other window. Continue there.'), 'success'); return; }
+    const id = current();
+    if (aiAway(id)) { notify(localized('Inserted in the AI prompt in the other window. Continue there.'), 'success'); return; }
     if (S.ui.aiOpen === false) setUI({ aiOpen: true });
-    requestAnimationFrame(() => { fitNow(S.ui.agent); terms.get(S.ui.agent)?.term.focus(); });
+    requestAnimationFrame(() => { fitNow(id); terms.get(id)?.term.focus(); });
   });
-  new ResizeObserver(() => fitNow(S.ui.agent)).observe(stack);
+  new ResizeObserver(() => fitNow(current())).observe(stack);
 }

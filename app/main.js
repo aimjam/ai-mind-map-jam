@@ -13,10 +13,12 @@ import { mountInspector } from '/app/panels/inspector.js';
 import { mountLeft } from '/app/panels/left.js';
 import { mountTerminal } from '/app/panels/terminal.js';
 import { openMapManager } from '/app/maps.js';
+import { seatName } from '/app/seats.js';
 import '/app/plugins.js'; // Runs the plugins (plugins/<name>/)
+import { askOnce } from '/app/setup.js';
 import { openPalette } from '/app/palette.js';
-import { IS_VIEW, IS_AI } from '/app/subwindow.js';
-import { openViewWindow, openInMain, bringAIBack, aiAway } from '/app/windows.js';
+import { IS_VIEW, IS_AI, SEAT } from '/app/subwindow.js';
+import { openViewWindow, openInMain } from '/app/windows.js';
 import { askConfirm } from '/app/dialog.js';
 import { textFor } from '/shared/t.js';
 
@@ -239,8 +241,7 @@ function renderToolbar() {
     btn(actions.isWide() ? localized('⛶ Restore') : localized('⛶ Widen'), actions.isWide() ? localized('Restore the side panels as they were') : localized('Hide both side panels for a wider map. Click again to restore them. The AI terminal, zoom, and selection stay as they are.'), actions.toggleWide, actions.isWide() ? 'on' : '', 'Alt+0'),
     btn(localized('⧉ New window'), localized('Open this map in another window that is view-only, to see another map, place, or view side by side. Edit in this window.'), () => openViewWindow()),
     core.barItemsFor('toolbar-right'), // Plugin marks
-    aiAway() ? btn(localized('Return AI'), localized('AI is in another window. Click to return it to this window.'), bringAIBack, 'on')
-      : btn('AI', localized('Toggle the AI terminal. The AI keeps running while the terminal is hidden.'), () => setUI({ aiOpen: S.ui.aiOpen === false }), S.ui.aiOpen === false ? '' : 'on')],
+    btn('AI', localized('Toggle the AI terminal. The AI keeps running while the terminal is hidden.'), () => setUI({ aiOpen: S.ui.aiOpen === false }), S.ui.aiOpen === false ? '' : 'on')],
   ].flat(Infinity).filter(Boolean));
   fitToolbar();
 }
@@ -278,7 +279,7 @@ function renderStatus() {
     h('a', { href: '/recovery', target: '_blank' }, localized('recovery page')), localized(' to restore an earlier version.'), h('pre', {}, String(S.core.error || '').slice(-600))));
   if (S.restartNeeded) msgs.push(h('div', { class: 'bn warn' }, localized('Restart to load changes to the server.'),
     h('button', { onclick: async () => {
-      if (await askConfirm(localized('Restart server'), localized('Restarting the server ends the current AI session.'), localized('Restart'))) act('restart_server');
+      if (await askConfirm(localized('Restart server'), localized('What happens: the AI session in the terminal ends, and the screen disconnects and reconnects by itself. With Claude, /resume reopens the conversation.\n\nWhat does not happen: maps and settings are not deleted or changed.'), localized('Restart'))) act('restart_server');
     } }, localized('Restart'))));
   el.replaceChildren(...msgs);
 }
@@ -288,9 +289,8 @@ function applyPanels() {
   $('left').classList.toggle('hidden', !S.ui.leftOpen);
   $('inspector').classList.toggle('hidden', IS_VIEW || !S.ui.inspectorOpen);
   // Only hides the AI terminal. The AI keeps running, so sending comments and its changes still work.
-  $('ai').classList.toggle('hidden', IS_VIEW || aiAway() || S.ui.aiOpen === false);
+  $('ai').classList.toggle('hidden', IS_VIEW || S.ui.aiOpen === false);
 }
-on('ai-window', () => { applyPanels(); renderToolbar(); });
 
 // ---------- Dragging panel widths ----------
 function splitter(id, cssVar, sign, min, max) {
@@ -312,6 +312,8 @@ function splitter(id, cssVar, sign, min, max) {
 // When one starts or stops, redraw the toolbar and the current view, which may come from a plugin.
 window.mindmap = { ...core, actions, S, call, act, setUI, on, notify, h, select };
 on('plugins', () => { if (S.doc) { renderToolbar(); showView(); } });
+
+if (!IS_VIEW && !IS_AI) askOnce();
 
 // ---------- Startup ----------
 if (!IS_AI) mountLeft($('left'));
@@ -335,7 +337,7 @@ document.addEventListener('focusin', updateKeyTarget);
 document.addEventListener('focusout', () => setTimeout(updateKeyTarget, 0)); // Check after the next focus is settled
 updateKeyTarget();
 
-const setTitle = () => { document.title = IS_AI ? localized('AI terminal') : (IS_VIEW ? '👁 ' : '') + (S.ui.map || localized('Mind map')); };
+const setTitle = () => { document.title = IS_AI ? seatName(SEAT) || localized('AI terminal') : (IS_VIEW ? '👁 ' : '') + (S.ui.map || localized('Mind map')); };
 on('hello', () => { applyTheme(); renderToolbar(); applyPanels(); showView(); setTitle(); });
 on('ui', (p) => {
   if (!IS_AI && S.ui.wide && (S.ui.leftOpen || S.ui.inspectorOpen)) setUI({ wide: null }); // A panel was opened by hand while the map was wide: keep that and forget the earlier state

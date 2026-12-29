@@ -10,6 +10,7 @@ import { S, on, act, select, setUI, emit, h, keyHints, notify, commentedAll, com
 import { oneLine, walk, COMMENT_KINDS, attrValueText } from '/shared/model.js';
 import { composeRequest, tag, textTag, nodeRefs, intentName, localizedCommentLabel, nodeTag, pathOf, messageWord, NODE_RULE } from '/app/aimessage.js';
 import { pasteToAgent, agentReady, defaultAgent } from '/app/panels/terminal.js';
+import { ownSeats, seatName } from '/app/seats.js';
 import { askConfirm, openDialog } from '/app/dialog.js';
 import { confirmAction } from '/app/window.js';
 import { togglePointMode } from './pointmode.js';
@@ -196,9 +197,8 @@ export function openSendDialog({ overall: presetOverall = '' } = {}) {
   togglePointMode(false); // End comment mode, so that the dialog can be used
   if (document.getElementById('cm-send')) return;
   if (!commentCount()) { notify(localized('There are no comments to send. Add a draft with 💬+ or @ on a node, or 💬 on a group, tag, or reference.'), 'info'); return; }
-  const agents = Object.entries(S.config.agents || {});
-  const isShell = (id) => id === 'shell';
-  let agent = !isShell(S.ui.agent) && S.config.agents?.[S.ui.agent] ? S.ui.agent : (agents.find(([id]) => !isShell(id)) || agents[0])?.[0];
+  const agents = ownSeats();
+  let agent = defaultAgent();
   const initialAgent = agent;
   let noEnter = localStorage.getItem('cmNoEnter') === '1';
   const overall = h('textarea', { rows: 2, value: presetOverall, placeholder: localized('Overall instructions (optional)') , oninput: () => drawPreview() });
@@ -221,7 +221,7 @@ export function openSendDialog({ overall: presetOverall = '' } = {}) {
     }));
     const ready = agentReady(agent);
     sendBtn.textContent = noEnter ? tn('Insert {count} comments', n) : tn('Send to AI ({count} comments)', n);
-    status.textContent = ready ? '' : localized('Open the AI\'s terminal tab to start it before sending.');
+    status.textContent = ready ? '' : localized('Start an AI in the AI panel before sending.');
     status.classList.toggle('warn', !ready);
     drawPreview();
   }
@@ -248,7 +248,7 @@ export function openSendDialog({ overall: presetOverall = '' } = {}) {
       h('details', {}, h('summary', {}, localized('Preview the message')), preview),
       h('div', { class: 'list-row cm-opts' },
         h('label', { class: 'check' }, localized('Send to'),
-          h('select', { onchange: (e) => { agent = e.target.value; draw(); } }, agents.map(([id, def]) => h('option', { value: id, selected: id === agent }, def.label || id)))),
+          h('select', { onchange: (e) => { agent = e.target.value; draw(); } }, agents.map(({ id }) => h('option', { value: id, selected: id === agent }, seatName(id))))),
         h('label', { class: 'check', title: localized('Insert the message in the terminal. Press Enter to send it.') },
           h('input', { type: 'checkbox', checked: noEnter, onchange: (e) => { noEnter = e.target.checked; localStorage.setItem('cmNoEnter', noEnter ? '1' : '0'); draw(); } }), localized('Insert without sending (press Enter yourself)'))),
       h('div', { class: 'list-row' },

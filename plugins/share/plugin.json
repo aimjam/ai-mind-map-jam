@@ -1,0 +1,18 @@
+{
+  "id": "share",
+  "name": "Import from GitHub",
+  "description": "Import from GitHub in the toolbar: shows the maps and text-only skills shared in a public GitHub repository, and imports the ones you choose. Do it yourself, or let AI guide you with 💬.",
+  "version": 1,
+  "dataVersion": 1,
+  "default": false,
+  "recommended": true,
+  "viewWindow": false,
+  "requires": [
+    "refs"
+  ],
+  "permissions": [
+    "network",
+    "file-write",
+    "exec"
+  ]
+}

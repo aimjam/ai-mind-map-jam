@@ -5,7 +5,7 @@ import { STATUS_COLORS, SYSTEM_TAG } from '/shared/reserved.js';
 import { perfAdd, perfTime } from '/app/perf.js';
 import { IS_VIEW, viewUI, keepViewUI, applyFolds, setFolds } from '/app/subwindow.js';
 import { isReadCall, withMap, SILENT_TOOLS, foldChanges, otherMapUI } from '/shared/viewonly.js';
-import { graftDeep, applyNear, filterTest, nearRoot, hasDateRange, dateBasis, spanMinutes, WHEN_SPAN } from '/shared/recall.js';
+import { graftDeep, applyNear, filterTest, matchAsOf, editedNodes, updateRecord, nearRoot, hasDateRange, dateBasis, spanMinutes, WHEN_SPAN } from '/shared/recall.js';
 import { structLevels, structTree } from '/shared/struct.js';
 import { resolveLocale } from '/shared/i18n.js';
 import { systemTagName, systemTagDescription, systemValueLabel, facetLabel, canonicalTag } from '/shared/system-i18n.js';
@@ -57,9 +57,23 @@ export const S = {
   base: null, // The map as received from the server (surface only). Formulas, cleanup counts, and unsent comments use this
   deepIds: new Set(), deepRoots: new Map(), deepEntries: null, // IDs of inserted deep nodes, the roots of their branches, and the loaded branches { map, list }
   index: new Map(), ui: {}, maps: [], config: {}, events: [],
+  seats: [], locks: [], lockMap: new Map(), lockMinutes: 30, // AIs at work (app/seats.js) and locked nodes of all maps (app/locks.js)
   core: { status: 'ok' }, connected: false, restartNeeded: false, ptyAvailable: true, version: '',
 };
 
+function setLocks({ locks = [], minutes = 30 }) {
+  Object.assign(S, { locks, lockMinutes: minutes, lockMap: new Map() });
+  for (const l of locks) { if (!S.lockMap.has(l.map)) S.lockMap.set(l.map, new Map()); S.lockMap.get(l.map).set(l.id, l); }
+}
+/** Lock on this node itself, and the lock that covers it (its own, or that of a locked branch above it), or null. */
+export const lockOn = (id) => S.lockMap.get(S.ui.map)?.get(id) || null;
+export function lockOver(id) {
+  const m = S.lockMap.get(S.ui.map);
+  if (!m) return null;
+  if (m.has(id)) return m.get(id);
+  for (let p = S.index.get(id)?.parent; p; p = S.index.get(p.id)?.parent) if (m.get(p.id)?.branch) return m.get(p.id);
+  return null;
+}
 export const systemLabel = (key, options) => systemTagName(S.locale, key, options);
 /** Displayed name of any tag in the display language, with its icon or the name set in its definition. */
 export const tagText = (key) => {
@@ -334,11 +348,12 @@ function callServer(tool, args, toMain = false) {
   if (own) return own;
   return new Promise((resolve, reject) => {
     const id = ++callSeq;
-    pending.set(id, { resolve, reject });
     args = withMap(args, { view: IS_VIEW && !toMain, shown: S.docMapName, open: S.ui.map });
+    const takeBack = IS_VIEW ? null : keepEdited(tool, args);
+    pending.set(id, { resolve, reject: (err) => { takeBack?.(); reject(err); } });
     // While disconnected, fail at once instead of waiting, so that windows such as app/conflict.js can offer to keep
     // the text
-    if (!sendRaw({ type: 'call', id, tool, args, locale: S.locale })) { pending.delete(id); reject(localizedError(localized('Disconnected from the server. Wait until it reconnects.'))); }
+    if (!sendRaw({ type: 'call', id, tool, args, locale: S.locale })) { pending.delete(id); takeBack?.(); reject(localizedError(localized('Disconnected from the server. Wait until it reconnects.'))); }
   });
 }
 /** Like call, but shows errors as notifications. */
@@ -505,9 +520,32 @@ let deepShown = false;
 /** Nodes added while filtering. They stay visible until the filter changes, even if they do not match */
 S.shown = new Set();
 export function showAdded(id) { S.shown.add(id); emit('doc'); }
+/**
+ * An edit updates the node, so a filter by date or by who updated it could hide the node at once. Until the filter
+ * changes, matching nodes edited on the screen are therefore judged by their update record from before the edit
+ * (S.former). Those whose contents are edited also stay visible like added ones, even if the new text does not match.
+ * Tags still count, so that a node leaves a list such as "not done" when it is marked as done.
+ * Returns a function that takes it back, for an edit that fails.
+ */
+S.former = new Map();
+function keepEdited(tool, args) {
+  const { contents, others } = editedNodes(tool, args), ids = new Set([...contents, ...others]);
+  if (!ids.size || !S.doc || (args.map && args.map !== S.ui.map)) return null;
+  const root = filteredTree(S.ui.filter), undo = [];
+  if (!root.stats.active) return null;
+  (function rec(v) {
+    const { id } = v.node;
+    if (v.match && ids.has(id)) {
+      if (!S.former.has(id)) { S.former.set(id, updateRecord(v.node, S.sys?.get(id))); undo.push(() => S.former.delete(id)); }
+      if (contents.has(id) && !S.shown.has(id)) { S.shown.add(id); undo.push(() => S.shown.delete(id)); }
+    }
+    (v.folded || v.children).forEach(rec);
+  })(root);
+  return () => undo.forEach((f) => f());
+}
 // Registered here to run before the other listeners that redraw the map and panels
 on('ui', (p) => {
-  if (p && ['filter', 'branchFilters', 'branchFocus', 'selFilter', 'map'].some((k) => k in p)) S.shown.clear();
+  if (p && ['filter', 'branchFilters', 'branchFocus', 'selFilter', 'map'].some((k) => k in p)) { S.shown.clear(); S.former.clear(); }
   if (!S.base || S.docMapName !== S.ui.map || (p && !('filter' in p))) return;
   const deep = !!S.ui.filter?.deep;
   if (deep !== deepShown) {
@@ -625,7 +663,8 @@ export function connect() {
         everConnected = true;
         const own = IS_VIEW ? viewUI(m.ui) : null; // A view-only window keeps using its own state
         S.mainUi = m.ui; // State of the main window (held by the server)
-        Object.assign(S, { ui: own ? own.ui : m.ui, maps: m.maps, config: m.config, events: m.events, core: m.core, restartNeeded: m.restartNeeded, ptyAvailable: m.ptyAvailable, runningAgents: m.runningAgents, version: m.version, platform: m.platform, osBuild: m.osBuild });
+        Object.assign(S, { ui: own ? own.ui : m.ui, maps: m.maps, config: m.config, events: m.events, core: m.core, restartNeeded: m.restartNeeded, ptyAvailable: m.ptyAvailable, runningAgents: m.runningAgents, seats: m.seats || [], version: m.version, platform: m.platform, osBuild: m.osBuild });
+        setLocks(m);
         refreshLocale();
         emit('hello'); emit('status'); emit('ui', S.ui); emit('events');
         loadDoc().then((ok) => { if (ok && own?.focus) call('reveal_node', { id: own.focus }).then(() => emit('cmd', { name: 'focus', id: own.focus })); });
@@ -664,6 +703,9 @@ export function connect() {
         else if (m.cmd) emit('cmd', m.cmd);
         break;
       }
+      case 'seats': S.seats = m.seats; emit('seats'); break;
+      case 'locks': setLocks(m); emit('locks'); break;
+      case 'ai-elsewhere': if (!IS_VIEW) emit('ai-elsewhere', m); break;
       case 'maps': S.maps = m.maps; emit('maps'); break;
       case 'event': lastEventSeq = Math.max(lastEventSeq, m.event?.seq || 0); S.events.push(m.event); if (S.events.length > 300) S.events.shift(); emit('events', m.event); break;
       case 'core': S.core = { status: m.status, error: m.error }; if (m.maps) S.maps = m.maps; emit('status'); if (m.status === 'ok') loadDoc(); break;
@@ -819,7 +861,7 @@ const judge = (n, scope, passed = new Set(), within = false) => {
   const mine = new Set(passed);
   for (const f of scope) {
     if (hlOf(f)) hlColor = f.hlColor || HL_COLOR; // Inner (branch) filters take priority for the color
-    if (f.__within ? within : f.__test ? f.__test(n) : matchFilter(n, f, S.doc, S.sys?.get(n.id))) { if (f.mode === 'kids') mine.add(f); continue; }
+    if (f.__within ? within : f.__test ? f.__test(n) : matchAsOf(n, f, S.doc, S.sys, S.former)) { if (f.mode === 'kids') mine.add(f); continue; }
     if (f.mode === 'mark') failMark = true;
     else if (f.mode === 'dim' || (f.mode === 'kids' && passed.has(f))) failDim = true;
     else { failHide = true; if (f.mode === 'only') failOnly = true; }
@@ -829,7 +871,7 @@ const judge = (n, scope, passed = new Set(), within = false) => {
 };
 
 /** Map filter with its test (__test) for the origin, period, and limit. null without conditions */
-const mapFilter = (f = S.ui.filter) => (isEmptyFilter(f) ? null : { ...f, __test: filterTest(f, S.doc, S.sys, S.ui.sort) });
+const mapFilter = (f = S.ui.filter) => (isEmptyFilter(f) ? null : { ...f, __test: filterTest(f, S.doc, S.sys, S.ui.sort, undefined, S.former) });
 
 export function visibleTree() {
   if (!S.doc) return null;
@@ -1365,14 +1407,17 @@ export function notifySticky(id, message, level = 'warn') {
 }
 export function clearSticky(id) { document.getElementById('toasts')?.querySelector(`.toast[data-sticky="${id}"]`)?.remove(); }
 
-export function notify(message, level = 'info') {
+/** action: { label, run } adds a button. With key, a new notice replaces the earlier one with the same key. */
+export function notify(message, level = 'info', { key, label, run } = {}) {
   const box = document.getElementById('toasts');
   if (!box) return;
   const el = document.createElement('div');
   el.className = 'toast ' + level;
   setText(el, message, 'message');
+  if (key) { box.querySelector(`.toast[data-key="${CSS.escape(key)}"]`)?.remove(); el.dataset.key = key; }
+  if (run) { el.classList.add('sticky'); el.append(h('button', { class: 'toast-btn', onclick: () => { el.remove(); run(); } }, label)); }
   box.appendChild(el);
-  setTimeout(() => el.remove(), level === 'error' ? 8000 : 4000);
+  setTimeout(() => el.remove(), level === 'error' || run ? 8000 : 4000);
 }
 
 // ---------- Utilities ----------

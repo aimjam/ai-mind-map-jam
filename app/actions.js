@@ -13,8 +13,9 @@ import { openSplit, openMerge } from '/app/splitmerge.js';
 import { glue, mergeContents } from '/shared/splitmerge.js';
 import { IS_VIEW } from '/app/subwindow.js';
 import { blockEdit, openInMain, openViewWindow, openAIWindow, bringAIBack, aiAway } from '/app/windows.js';
+import { blockLocked, lockMenuItem, whoLabel } from '/app/locks.js';
 import { nodeRefs, attr, stripControls, composeRequest, tag, textTag, nodeTag, intentName, messageWord, NODE_RULE } from '/app/aimessage.js';
-import { pasteToAgent, defaultAgent } from '/app/panels/terminal.js';
+import { pasteToAgent, defaultAgent, agentReady } from '/app/panels/terminal.js';
 import { LONG_TEXT_TAG, REQUEST_FROM_CHECK } from '/shared/reserved.js';
 import { textFor } from '/shared/t.js';
 
@@ -94,6 +95,7 @@ export function beginEdit(id, { isNew = false, caret = null, from = null } = {})
     restoreDeep([id]).then((ok) => { if (ok) requestAnimationFrame(() => beginEdit(id, { isNew, caret, from })); }, (err) => notify(err.message, 'error'));
     return;
   }
+  if (!isNew && blockLocked(id)) return;
   const el = views.get(S.ui.view)?.textElement?.(id);
   if (!el) { if (isNew) notify(localized('The filter hides the new node'), 'warn'); return; }
   const map = S.ui.map;
@@ -519,8 +521,17 @@ export function sortChildren(by, dir = 'asc') {
   act('sort_children', { id: n.id, by, dir });
 }
 export const CHILD_SORTS = [['text:asc', localized('Name (A–Z)')], ['text:desc', localized('Name (Z–A)')], ['createdAt:asc', localized('Creation order')], ['updatedAt:desc', localized('Recently updated')], ['children:desc', localized('Most children')]];
-export const undo = async () => { const r = await act('undo'); if (r && !r.ok) notify(r.message); };
-export const redo = async () => { const r = await act('redo'); if (r && !r.ok) notify(r.message); };
+/** Ctrl+Z undoes the last change of anyone. If it was not the user's own, say whose it was. */
+async function step(tool) {
+  const r = await act(tool);
+  if (!r) return;
+  if (!r.ok) { notify(r.message); return; }
+  if (!r.by || r.by === 'user') return;
+  const vars = { name: whoLabel(r.by), node: r.text || '…', count: r.nodes };
+  notify(tool === 'undo' ? localized('Undid a change by {name}: “{node}” ({count} nodes). Ctrl+Y brings it back.', vars) : localized('Redid a change by {name}: “{node}” ({count} nodes)', vars), 'info', { key: 'undo' });
+}
+export const undo = () => step('undo');
+export const redo = () => step('redo');
 
 export async function groupSelection(kind = 'boundary') {
   const ids = S.ui.selection || [];
@@ -560,6 +571,7 @@ export function sendSelectionToAI() {
   // It is sent as typed keys, not as a paste, so keep it on one line without control characters. A line break would
   // submit it.
   const text = stripControls(`<mindmap-selection map="${attr(S.ui.map)}" nodes="${nodes.length}">${nodeRefs(nodes, 10).replace(/\n/g, ' ')}</mindmap-selection> `).replace(/\n/g, ' ');
+  if (!agentReady(S.ui.agent)) { notify(localized('Start an AI in the AI panel before sending.'), 'warn'); return; }
   send({ type: 'pty', op: 'input', agent: S.ui.agent, data: text });
   emit('focus-terminal');
 }
@@ -732,8 +744,8 @@ export function panelMenuItems() {
     ...(IS_VIEW ? [] : [
       { label: mark(isWide()) + (isWide() ? localized('Widen the map (restore side panels)') : localized('Widen the map (hide side panels)')), key: 'Alt+0', run: toggleWide },
       { label: mark(!!S.ui.inspectorOpen) + localized('Details panel (right)'), run: () => setUI({ inspectorOpen: !S.ui.inspectorOpen }) },
-      aiAway() ? { label: mark(false) + localized('Return AI to this window'), run: bringAIBack } : { label: mark(S.ui.aiOpen !== false) + localized('AI terminal'), run: () => setUI({ aiOpen: S.ui.aiOpen === false }) },
-      aiAway() ? null : { label: mark(false) + localized('Move AI to its own window'), run: openAIWindow },
+      { label: mark(S.ui.aiOpen !== false) + localized('AI terminal'), run: () => setUI({ aiOpen: S.ui.aiOpen === false }) },
+      !S.ui.agent ? null : aiAway(S.ui.agent) ? { label: mark(false) + localized('Return AI to this window'), run: () => bringAIBack(S.ui.agent) } : { label: mark(false) + localized('Move AI to its own window'), run: () => openAIWindow(S.ui.agent) },
     ]),
   ].filter(Boolean);
 }
@@ -855,6 +867,7 @@ export function nodeMenuItems(id) {
     { label: localized('Add boundary'), run: () => groupSelection('boundary') },
     { label: localized('Add summary'), run: () => groupSelection('summary') },
     { label: localized('Add to a group'), run: () => groupSelection('set') },
+    lockMenuItem(id),
     '-',
     { label: localized('👀 Ask AI to check (sends after 3 seconds)'), key: 'Ctrl+Shift+K', run: askAICheck },
     { label: localized('📎 Insert a reference in the AI prompt (you write the rest)'), run: sendSelectionToAI },

@@ -11,6 +11,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { textFor, localizedError } from '../../shared/t.js';
+import { EMBED_TAG } from '../../shared/reserved.js';
 
 const { t } = textFor(import.meta.url);
 
@@ -38,7 +39,8 @@ export default function (api) {
       try { if (fs.readdirSync(d).length) break; fs.rmdirSync(d); } catch { break; }
     }
   };
-  const fileKeys = (doc) => Object.entries(doc.schema?.attrs || {}).filter(([, d]) => d?.type === 'file').map(([k]) => k);
+  /** Tags whose values can be paths: those of the file type, and the HTML tag, which also accepts a file name */
+  const fileKeys = (doc) => [...new Set([EMBED_TAG.html, ...Object.entries(doc.schema?.attrs || {}).filter(([, d]) => d?.type === 'file').map(([k]) => k)])];
   /** Nodes that use the file (same value in a tag of the file type) [{ id, text, key }] */
   const usersOf = (doc, rel) => {
     const keys = fileKeys(doc), out = [];

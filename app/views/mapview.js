@@ -3,7 +3,7 @@ import { clipScroll, unclipScroll, refreshClipScrolls } from '/app/clipscroll.js
 import { resizeGrip } from '/app/resizegrip.js';
 import { attachTextPeek, hideTextPeek } from '/app/clamp.js';
 import { wheelScroll, wheelViewport, zoomViewportAt } from '/app/mapwheel.js';
-import { S, on, emit, act, notify, structOn, nodeButtonKey, branchColor, optionColor, select, setUI, topIndex, visibleTree, layouts, registerView, h, PALETTE, attrChips, filterLabel, filterGroups, toggleGroupFilter, displaySettings, decorationsFor, decorators, embeds, chipFilters, calcMap, currentTheme, pluginErrors, nodeButtons, selTops, keyHints, tagColor, service, tagPath } from '/app/core.js';
+import { S, on, emit, act, notify, lockOver, structOn, nodeButtonKey, branchColor, optionColor, select, setUI, topIndex, visibleTree, layouts, registerView, h, PALETTE, attrChips, filterLabel, filterGroups, toggleGroupFilter, displaySettings, decorationsFor, decorators, embeds, chipFilters, calcMap, currentTheme, pluginErrors, nodeButtons, selTops, keyHints, tagColor, service, tagPath } from '/app/core.js';
 import { inlineInput } from '/app/inline.js';
 import { isSystemKey, isLocalLink, cleanLink, webLink, linkLooksFile, linkIsImage, linkExt, showRules } from '/shared/model.js';
 import { imageInfo, imageError, loadImage, reloadImage, fitSize, openImageViewer, attachHoverPreview } from '/app/imageview.js';
@@ -149,7 +149,7 @@ function nodeEl(v, color) {
   // Root node: the chosen color (--root-c) and a text color readable on it (--root-fg)
   const rootFg = v.depth === 0 ? rootTextColor(st, ds) : null;
   const rootStyle = v.depth === 0 ? { ...(st.color ? { '--root-c': st.color } : {}), ...(rootFg ? { '--root-fg': rootFg } : {}) } : {};
-  const el = h('div', { class: `node d${Math.min(v.depth, 3)}${v.dim ? ' dim' : ''}${v.hit ? ' hit' : ''}${note ? ' has-note' : ''}${tp ? ' text-pinned' : ''}${emb.length ? ' has-embed' : ''}`, 'data-id': n.id, style: { '--c': st.color || color, ...rootStyle, ...(v.hitColor ? { '--hl': v.hitColor } : {}), ...(embW ? { '--embed-w': embW + 'px' } : {}) } },
+  const el = h('div', { class: `node d${Math.min(v.depth, 3)}${v.dim ? ' dim' : ''}${v.hit ? ' hit' : ''}${note ? ' has-note' : ''}${tp ? ' text-pinned' : ''}${emb.length ? ' has-embed' : ''}${lockOver(n.id) ? ' locked' : ''}`, 'data-id': n.id, style: { '--c': st.color || color, ...rootStyle, ...(v.hitColor ? { '--hl': v.hitColor } : {}), ...(embW ? { '--embed-w': embW + 'px' } : {}) } },
     icons.length ? h('span', { class: 'icons', title: localized('Icon tags (click to edit tags and attributes)'), onpointerdown: stop, onclick: (e) => quick(e, n.id, (a) => openTagPicker(a, { focusKey: e.target.closest('.tag')?.dataset.key })) }, icons) : null,
     decorationsFor('before-text', n, v),
     h('span', { class: 'text' + (!tp && displaySettings().clampLines > 0 ? ' clamp' : ''),
@@ -286,6 +286,10 @@ const remember = (m, k, val, max) => { m.delete(k); m.set(k, val); if (m.size > 
 // If one render uses the same drawing twice, the second is drawn again. embedClaimed holds the fingerprints already
 // moved in this render.
 let embedClaimed = new Set();
+// Drawings with an iframe to move into their rebuilt node: [new place, drawing]. Taking an iframe out of the page loads
+// it again and loses its state, such as a playing video. moveBefore keeps it, but only between places on the page.
+let embedMoves = [];
+const movesAlive = (el) => typeof el.moveBefore === 'function' && el.isConnected && !!el.querySelector('iframe');
 /** EMBED_TAG.width of the node in px, or null. */
 const embedWidthOf = (n) => { const w = Number(n.meta?.attrs?.[EMBED_W] ?? n.meta?.attrs?.[EMBED_W_OLD]); return Number.isFinite(w) && w > 0 ? Math.max(EMBED_W_MIN, Math.min(EMBED_W_MAX, Math.round(w))) : null; };
 /** Frames to place on the node: [{ def, ck (fingerprint), size, width }]. */
@@ -320,7 +324,7 @@ function embedBox(n, e) {
     return box;
   }
   const r = embedResults.get(e.ck);
-  if (r && !embedClaimed.has(e.ck)) { embedClaimed.add(e.ck); content.append(r.el); refreshClipScrolls(r.el); return box; } // Move the earlier drawing here and restore its scroll markers
+  if (r && !embedClaimed.has(e.ck)) { embedClaimed.add(e.ck); if (movesAlive(r.el)) embedMoves.push([content, r.el]); else { content.append(r.el); refreshClipScrolls(r.el); } return box; } // Move the earlier drawing here and restore its scroll markers
   box.classList.add('wait');
   content.append(h('span', { class: 'nembed-wait' }, localized('Drawing…')));
   box._embed = { n, e };
@@ -620,7 +624,7 @@ function render() {
   if (ds.bgColor) setVar('--map-bg', ds.bgColor); else delVar('--map-bg');
   if (ds.dotColor) setVar('--map-dot', ds.dotColor); else delVar('--map-dot');
   host.classList.toggle('no-dots', ds.dots === false);
-  embedClaimed = new Set();
+  embedClaimed = new Set(); embedMoves = [];
   const gkey = mapGlobalKey(ds);
   branchRules = showRules(S.doc).some((r) => r.branch && !r.off);
   if (gkey !== elCacheKey || rebuildAll) { elCache = new Map(); elCacheKey = gkey; rebuildAll = false; }
@@ -644,6 +648,11 @@ function render() {
     v.children.forEach((c2, i) => { c2.parent = v; build(c2, structured ? structColor(c2) : v.depth === 0 ? (c2.node.style?.color || PALETTE[branchIndex(c2.node, i) % PALETTE.length]) : v.color); });
   })(vroot, '#334155');
   const tMake = performance.now();
+  if (embedMoves.length) { // Place the rebuilt nodes first, while the old ones still hold the drawings
+    canvas.append(frag);
+    for (const [place, el] of embedMoves) { try { place.moveBefore(el, null); } catch { place.append(el); } refreshClipScrolls(el); }
+    embedMoves = [];
+  }
   // Remove old elements of deleted and rebuilt nodes. Check only direct children of the canvas, since diagrams in
   // frames also contain elements named "node".
   for (const el of canvas.querySelectorAll(':scope > .node')) if (!keepEls.has(el)) el.remove();
@@ -1590,6 +1599,7 @@ on('ui', (patch) => {
   if (('filter' in patch || 'branchFilters' in patch || 'selFilter' in patch || 'branchFocus' in patch) && !editing) centerCurrent();
 });
 // Unsaved selection while a key is held down: only move the outline
+on('locks', () => { if (host && S.ui.view === 'map') render(); });
 on('sel-preview', () => {
   if (!host || S.ui.view !== 'map') return;
   if (expandedId && !(S.ui.selection || []).includes(expandedId)) collapseExpanded();

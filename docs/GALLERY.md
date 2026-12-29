@@ -1,10 +1,10 @@
 # Gallery
 
-Eleven videos and twenty pictures of AI Mind Map Jam. All pictures and videos show the real app (version 0.1.1, and 0.1.2 in the last video) with Claude Code as the AI. The maps, names, and notes are invented. In the videos, the time spent waiting for the AI is shortened.
+Thirteen videos and twenty-two pictures of AI Mind Map Jam. All pictures and videos show the real app with Claude Code as the AI, and Codex in one video. Most were made with version 0.1.1, so details of the screen can differ. The maps, names, and notes are invented. In the videos, the time spent waiting for the AI is shortened.
 
 The videos play here as animated pictures. To pause them or see them larger, open the [gallery on the guide site](https://aimjam.github.io/ai-mind-map-jam/gallery.html).
 
-**Videos:** [Comment on several nodes, send them together](#comment-on-several-nodes-send-them-together) · [See what the AI changed, and take it back](#see-what-the-ai-changed-and-take-it-back) · [Ask for a feature, and the app gets it](#ask-for-a-feature-and-the-app-gets-it) · [Point at a button to change it](#point-at-a-button-to-change-it) · [Turn your notes into a map](#turn-your-notes-into-a-map) · [Settle a question, keep the answer](#settle-a-question-keep-the-answer) · [Diagrams that follow your nodes](#diagrams-that-follow-your-nodes) · [One map, three views](#one-map-three-views) · [Filter and arrange without moving anything](#filter-and-arrange-without-moving-anything) · [Build a map without the mouse](#build-a-map-without-the-mouse) · [A video made inside a map](#a-video-made-inside-a-map)
+**Videos:** [Comment on several nodes, send them together](#comment-on-several-nodes-send-them-together) · [See what the AI changed, and take it back](#see-what-the-ai-changed-and-take-it-back) · [Ask for a feature, and the app gets it](#ask-for-a-feature-and-the-app-gets-it) · [Several AIs at the same time](#several-ais-at-the-same-time) · [Lock what must not change](#lock-what-must-not-change) · [Point at a button to change it](#point-at-a-button-to-change-it) · [Turn your notes into a map](#turn-your-notes-into-a-map) · [Settle a question, keep the answer](#settle-a-question-keep-the-answer) · [Diagrams that follow your nodes](#diagrams-that-follow-your-nodes) · [One map, three views](#one-map-three-views) · [Filter and arrange without moving anything](#filter-and-arrange-without-moving-anything) · [Build a map without the mouse](#build-a-map-without-the-mouse) · [A video made inside a map](#a-video-made-inside-a-map)
 
 **Pictures:** [Work with your AI](#work-with-your-ai) · [See the same map your way](#see-the-same-map-your-way) · [Nodes that hold more than text](#nodes-that-hold-more-than-text) · [Everyday tools](#everyday-tools)
 
@@ -25,6 +25,18 @@ Filter the map by who updated each node. Ctrl+Z undoes the AI’s edits just lik
 Claude Code reads the extension guide in the folder and writes a new extension. It took a minute and a half, and there is no build step.
 
 ![Claude Code is asked to show the days left on nodes, and labels such as 9 days left appear on the map](gallery/change-the-app.gif)
+
+## Several AIs at the same time
+
+Start Claude Code and Codex side by side, or two of the same kind, and give each one its own task. The list shows who is working.
+
+![Codex is added beside Claude, each gets a task, and new nodes appear in two branches of the same map](gallery/several-ais.gif)
+
+## Lock what must not change
+
+AIs can read a locked branch, but not change it. Here the AI adds emojis everywhere else, and tells you what it left out.
+
+![A branch is locked. The AI then adds emojis to the tasks of all other branches and leaves the locked one alone](gallery/lock-a-branch.gif)
 
 ## Point at a button to change it
 
@@ -124,6 +136,10 @@ The scenes are nodes. Add a node, change a tag, or rewrite a line, and the video
 ## Everyday tools
 
 <table>
+<tr>
+<td width="50%" valign="top"><a href="gallery/first-setup.png"><img src="gallery/first-setup.png" alt="The First setup window over a map"></a><br><b>First setup</b><br>One window for language, colors, your AI, and the features you want. You can also ask the AI to guide you through it.</td>
+<td width="50%" valign="top"><a href="gallery/import.png"><img src="gallery/import.png" alt="The import window with two maps and two skills of the repository shared-ideas"></a><br><b>Import from GitHub</b><br>See the maps and skills in a public repository, and import the ones you choose.</td>
+</tr>
 <tr>
 <td width="50%" valign="top"><a href="gallery/palette.png"><img src="gallery/palette.png" alt="The command window with the results for tag"></a><br><b>Every command by name</b><br>Press Ctrl+P and type a few letters.</td>
 <td width="50%" valign="top"><a href="gallery/files.png"><img src="gallery/files.png" alt="The Files view with the linked files of a map"></a><br><b>Files view</b><br>See all files related to the map in one list.</td>

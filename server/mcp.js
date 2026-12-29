@@ -2,17 +2,19 @@
 // MCP server (standard input and output), started by Claude Code, Codex CLI, Antigravity CLI (agy), or Gemini CLI.
 // It offers the tools of the running app server to the AI as they are.
 // The tools are defined in server/core/ops.js and server/kernel.js. This file only relays them.
+import crypto from 'node:crypto';
 import readline from 'node:readline';
-import { callTool, getJSON, clientLocale } from './client.js';
+import { callTool, getJSON, clientLocale, aiSession } from './client.js';
 import { textFor, setTextLocale } from '../shared/t.js';
 
 const { t } = textFor(import.meta.url);
 setTextLocale(clientLocale);
 
 let actor = process.env.MINDMAP_ACTOR || 'ai';
+// An AI in a built-in terminal has its name from the app. One outside the app describes its process, so that several
+// of them are told apart (server/seats.js)
+const client = process.env.MINDMAP_ACTOR ? null : { token: crypto.randomUUID(), pid: process.pid, session: aiSession.session, parent: aiSession.parent || process.ppid };
 const out = (m) => process.stdout.write(JSON.stringify(m) + '\n');
-
-
 
 async function handle(msg) {
   const { id, method, params } = msg;
@@ -21,8 +23,8 @@ async function handle(msg) {
   try {
     switch (method) {
       case 'initialize': {
-        const client = params?.clientInfo?.name;
-        if (!process.env.MINDMAP_ACTOR && client) actor = 'ai:' + String(client).toLowerCase().replace(/[^a-z0-9]+/g, '-');
+        const name = params?.clientInfo?.name;
+        if (client && name) actor = 'ai:' + String(name).toLowerCase().replace(/[^a-z0-9]+/g, '-');
         return reply({
           protocolVersion: params?.protocolVersion || '2024-11-05',
           capabilities: { tools: {} },
@@ -39,7 +41,7 @@ async function handle(msg) {
       }
       case 'tools/call': {
         try {
-          const result = await callTool(params.name, params.arguments || {}, actor);
+          const result = await callTool(params.name, params.arguments || {}, actor, client);
           const text = typeof result === 'string' ? result : JSON.stringify(result, null, 1);
           return reply({ content: [{ type: 'text', text }] });
         } catch (err) {

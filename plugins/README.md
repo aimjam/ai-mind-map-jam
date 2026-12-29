@@ -9,7 +9,7 @@ Additional features live in this folder, with **one folder per plugin**. They ex
 
 ```
 plugins/my-feature/
-  plugin.json          name, description, required plugins, required permissions, on or off by default
+  plugin.json          name, description, required plugins, required permissions, on or off by default, recommended (checked at first in the first setup)
   client.js            screen part (a function as export default)
   server.js            server part (optional: tools for AI agents, additions to get_node; runs in the core, which handles the data)
   auto.js              automation (optional)
@@ -161,7 +161,7 @@ export default function (api) {
   // api.service('name', { … });                                  // functions for the app and other plugins, received with service('name')
 
   // 14) Send text to the AI in the terminal
-  // api.sendToAI(agent, text, { submit }) / api.aiReady(agent)
+  // api.sendToAI(agent, text, { submit }) / api.aiReady(agent)   agent: an AI in the list (ID such as claude-2) or a kind (claude)
   //    Free text is escaped and wrapped in the shared request format automatically (<mindmap-request … ><overall>…</overall>, see
   //    app/aimessage.js). For requests about certain nodes, build each <item> with composeRequest, tag, and textTag from
   //    '/app/aimessage.js'. Always pass map text and external output through textTag, esc, or attr, so that it cannot imitate the tags
@@ -281,6 +281,7 @@ export default function (ctx) {
 | `html/` | HTML viewer | Runs HTML from the tag `図/HTML` (or from a file in the data folder, if the tag has the file type) in an isolated frame inside the node (iframe without external loading). It uses window.mindmap (data, onData, call, select, theme), and can write only to this node and its descendants while the user acts inside the frame (can be undone) |
 | `refs/` | References | Files and folders linked to the map: References tab in the left panel, the AI tools list_refs / read_ref / add_ref / update_ref / move_ref / remove_ref (called by their own names), map.refs of get_state, and the state attached for AI agents (list of references and contents of README references, left out after the first time in a session if unchanged) |
 | `explorer/` | Files view | Lists the files related to the map (references, links on nodes, internal files), including subfolders, with search, filters, and preview. AI tool scan_files (server.js). Example of filterTarget |
+| `share/` | Import from GitHub | Shows the maps and text-only skills shared in a public GitHub repository, and imports the ones the user chooses. logic.js makes them harmless (tests in test/unit/share.test.mjs), judge.js checks skills with an AI without tools, and server.js holds the state that the window and the AI in the terminal operate together. Off by default; needs permissions |
 | `memory/` | Memory layers | Moves unused branches to the deep layer (maps/<map name>.data/deep/) and keeps the surface light without deleting anything. Tag `記憶`, tidying, Memory tab, originals of knowledge, and the AI tools memory_status / memory_sink / memory_surface / memory_gather / deep_search / deep_read (server.js). Decisions shared by the screen and the server are in logic.js |
 | `similar/` | Similar nodes | Finds nodes with similar contents (similar_nodes in server.js, a section in the metadata panel, and the context menu) |
 | `analysis/` | Branch analysis | Shows the breakdown of tags in the ▽ window while filtering, and as bars on the map. In maps where it is off, ▽ only filters by text |

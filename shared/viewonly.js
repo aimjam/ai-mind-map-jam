@@ -3,9 +3,9 @@
 // listed, which is the safe default.
 export const READ_TOOLS = new Set([
   // Read the map
-  'get_map', 'get_outline', 'get_node', 'query_nodes', 'map_summary', 'node_changes', 'list_maps', 'get_show_rules', 'export_data',
+  'get_map', 'get_outline', 'get_node', 'query_nodes', 'map_summary', 'node_changes', 'list_maps', 'get_show_rules', 'export_data', 'list_locks',
   // Read plugins, settings, and history
-  'plugin_list', 'plugin_tools', 'get_launch_settings', 'get_state', 'get_events', 'get_perf', 'git_status', 'git_history', 'git_diff',
+  'plugin_list', 'plugin_tools', 'get_launch_settings', 'get_state', 'list_agents', 'get_events', 'get_perf', 'git_status', 'git_history', 'git_diff',
   // Read files, show where they are, and open them. The map does not change, and opening files follows the same
   // permissions as the main window
   'read_image', 'resolve_path', 'shortcut_target', 'open_path', 'launch_path',

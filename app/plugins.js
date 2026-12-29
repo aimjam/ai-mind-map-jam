@@ -339,6 +339,7 @@ function openPluginSettings(m) {
   if (dlg) draw();
 }
 const permissionLabel = (permission) => permissionLabels[permission];
+export const permissionNames = (list) => localeJoin(list.map(permissionLabel));
 export function pluginGroup() {
   const rows = P.list.map((m) => {
     const running = P.active.has(m.id), stopped = P.stopped.get(m.id), err = m.error || stopped || (running ? lastError.get(m.id) : null);

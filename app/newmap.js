@@ -209,6 +209,7 @@ function wizard(initialFiles, initialName = '') {
         const [first, ...rest] = imp;
         made = await act('import_data', { format: FORMAT[extOf(first.path)], path: first.path, mode: 'new', name: title });
         if (!made) return;
+        if (made.resetRoles) notify(localized('For safety, AI does not follow the linked files of an imported map by itself. Choose their roles on the References tab.'), 'warn');
         for (const f of rest) if (!(await act('import_data', { format: FORMAT[extOf(f.path)], path: f.path, mode: 'append', map: made.map }))) notify(localized('Could not import {name}. The map will contain the other imported files.', { name: f.name }), 'warn');
       } else {
         made = await act('create_map', { name: title, title });

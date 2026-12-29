@@ -21,7 +21,7 @@ import { canonicalSystemValue } from '/shared/system-i18n.js';
 import { SYSTEM_TAG } from '/shared/reserved.js';
 import { textFor } from '/shared/t.js';
 
-const { t: localized } = textFor(import.meta.url);
+const { t: localized, tn } = textFor(import.meta.url);
 
 let host, body;
 // leftTabList() in app/core.js gives the order of the tabs: those of the app plus those of plugins, such as the
@@ -268,8 +268,27 @@ let commits = null;
 async function loadHistory() { try { commits = await call('git_history', { limit: 40 }); } catch (err) { commits = []; notify(err.message, 'error'); } if (S.ui.leftTab === 'history') render(); }
 async function restore(c, scope) {
   const label = { data: localized('Map data'), tool: localized('App code'), all: localized('Both data and app code') }[scope];
-  if (!(await askConfirm(localized('Restore from history'), localized('Restore {value1} to this checkpoint.\n\n{value2}\n{value3}\n\nThe current state is saved automatically so you can undo the restore.', { value1: (label), value2: (fmtDate(c.date)), value3: (c.message) }), localized('Restore this checkpoint')))) return;
-  const r = await act('git_restore', { commit: c.hash, scope });
+  let p;
+  try { p = await call('restore_preview', { commit: c.hash, scope }); } catch (err) { notify(err.message, 'error'); return; }
+  const names = (list) => list.slice(0, 6).join(S.locale === 'ja' ? '、' : ', ') + (list.length > 6 ? localized(' and {count} more', { count: list.length - 6 }) : '');
+  const what = [
+    p.change.length && tn('{count} maps return to their contents at that time: {names}', p.change.length, { names: names(p.change) }),
+    p.remove.length && tn('{count} maps made after that time disappear from the list: {names}', p.remove.length, { names: names(p.remove) }),
+    p.back.length && tn('{count} maps that existed at that time come back: {names}', p.back.length, { names: names(p.back) }),
+    p.others && tn('{count} other files return to that time', p.others),
+  ].filter(Boolean);
+  if (!what.length) { notify(localized('Nothing would change. The current state is the same as this checkpoint.'), 'info'); return; }
+  const locked = scope === 'tool' ? 0 : S.locks.filter((l) => l.by !== 'user').length; // The user may restore anyway
+  if (locked) what.push(tn('{count} nodes locked by AIs can change too', locked));
+  const keeps = { data: localized('The app itself does not change.'), tool: localized('Your maps do not change.'), all: localized('Backups are not deleted.') }[scope];
+  const message = [
+    localized('Restore {label} to this checkpoint: {date}', { label, date: fmtDate(c.date) }) + '\n' + c.message,
+    (scope === 'tool' ? localized('What happens:') : localized('What happens (this affects all maps, not only the open one):')) + '\n' + what.map((x) => '・' + x).join('\n'),
+    localized('What does not happen: ') + keeps + ' ' + localized('Nothing is sent outside.'),
+    localized('Undo: the current state is saved first. To return to it, choose the checkpoint just below “Restore …” in this history.'),
+  ].join('\n\n');
+  if (!(await askConfirm(localized('Restore from history'), message, localized('Restore this checkpoint')))) return;
+  const r = await act('git_restore', { commit: c.hash, scope, ...(locked ? { force: true } : {}) });
   if (r) notify(r.restored ? localized('Restored {value1} to {value2}', { value1: (label), value2: (r.to) }) : r.reason, r.restored ? 'success' : 'info');
   loadHistory();
 }
@@ -294,7 +313,7 @@ function renderHistory() {
 }
 
 // ---------- What the AI sees ----------
-const EV = { tool: localized('Operation'), ui: localized('Screen'), tool_error: localized('Error'), client_error: localized('Screen error'), tool_changed: localized('Code changed'), core_restart: localized('Core restarted'), core_crash: localized('Core stopped'), git_checkpoint: localized('Checkpoint saved'), git_restore: localized('Restored'), file_edit: localized('File edited'), agent_start: localized('AI session started'), agent_exit: localized('AI session ended'), browser_connected: localized('Browser connected') };
+const EV = { tool: localized('Operation'), ui: localized('Screen'), tool_error: localized('Error'), client_error: localized('Screen error'), tool_changed: localized('Code changed'), core_restart: localized('Core restarted'), core_crash: localized('Core stopped'), git_checkpoint: localized('Checkpoint saved'), git_restore: localized('Restored'), file_edit: localized('File edited'), agent_start: localized('AI session started'), agent_exit: localized('AI session ended'), browser_connected: localized('Browser connected'), seat: localized('List of AIs'), lock_expired: localized('Lock ended'), lock_bypassed: localized('Lock not respected') };
 function describe(e) {
   const d = e.detail || {};
   if (e.type === 'tool') return `${d.tool} ${d.args && d.args !== '{}' ? d.args : ''}`;

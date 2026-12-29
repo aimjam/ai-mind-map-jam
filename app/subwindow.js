@@ -7,6 +7,8 @@
 import { firstViewUI } from '/shared/viewonly.js';
 
 const q = new URLSearchParams(location.search), kind = q.get('window');
+/** AI shown by an AI-only window (seat ID), or null in other windows */
+export const SEAT = kind === 'ai' ? q.get('seat') : null;
 export const IS_VIEW = kind === 'view', IS_AI = kind === 'ai', IS_MAIN = !IS_VIEW && !IS_AI;
 document.documentElement.classList.toggle('win-view', IS_VIEW);
 document.documentElement.classList.toggle('win-ai', IS_AI);

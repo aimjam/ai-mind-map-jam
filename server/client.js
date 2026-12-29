@@ -52,8 +52,12 @@ export function getJSON(p) {
   return request('GET', p);
 }
 
-export async function callTool(tool, args, actor) {
-  const j = await request('POST', '/api/call', { tool, args, actor });
+/** The AI outside the app to which this process belongs, if it says so. Hooks and tools of one AI share these values. */
+export const aiSession = { session: process.env.CLAUDE_CODE_SESSION_ID || null, parent: Number(process.env.CLAUDE_PID) || null };
+
+/** client: who calls, if it is an AI outside the app (server/seats.js) */
+export async function callTool(tool, args, actor, client) {
+  const j = await request('POST', '/api/call', { tool, args, actor, ...(client ? { client } : {}) });
   if (!j.ok) throw new Error(j.error);
   return j.result;
 }

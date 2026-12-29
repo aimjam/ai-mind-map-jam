@@ -30,12 +30,13 @@ function inheritedEnv() {
 }
 
 export function createPtyManager({ ROOT, getConfig, port, onData, onExit, log }) {
-  const sessions = new Map(); // agent -> { proc, buffer, cols, rows }
+  const sessions = new Map(); // Seat ID (server/seats.js) -> { proc, buffer, cols, rows }
 
-  function start(agent, cols = 100, rows = 30, locale = 'ja') {
+  /** agent: seat ID. kind: name of the agent in config.json. Several seats can have the same kind. */
+  function start(agent, kind, cols = 100, rows = 30, locale = 'ja') {
     if (sessions.has(agent)) return sessions.get(agent);
-    const def = getConfig().agents?.[agent];
-    if (!def) throw new Error(t('The agent {agent} is missing from config.json.', { agent }).in(locale));
+    const def = getConfig().agents?.[kind];
+    if (!def) throw new Error(t('The agent {agent} is missing from config.json.', { agent: kind }).in(locale));
     const win = process.platform === 'win32';
     const command = (win ? def.commandWindows : def.commandUnix) || def.command;
     if (!ptyLib) {
@@ -57,12 +58,14 @@ export function createPtyManager({ ROOT, getConfig, port, onData, onExit, log })
       onData(agent, d);
     });
     proc.onExit(({ exitCode }) => {
-      if (sessions.get(agent) === s) sessions.delete(agent);
+      const killed = sessions.get(agent) !== s; // Ended by the app (kill). A new one may already run under this ID
+      if (!killed) sessions.delete(agent);
       log('agent_exit', { agent, exitCode });
+      if (killed && sessions.has(agent)) return;
       const missing = exitCode === 9009 || exitCode === 127;
       const quickFailure = Date.now() - s.startedAt < 3000 && exitCode !== 0;
       const hint = missing || quickFailure ? t('Could not start {command}. Verify the CLI is installed and on PATH.', { command }) : null;
-      onExit(agent, exitCode, textIn(hint, locale), packText(hint));
+      onExit(agent, exitCode, textIn(hint, locale), packText(hint), killed);
     });
     return s;
   }

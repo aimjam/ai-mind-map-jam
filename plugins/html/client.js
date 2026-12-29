@@ -1,7 +1,7 @@
 // HTML viewer: runs the HTML in EMBED_TAG.html of a node inside an isolated frame (an iframe of another origin that
 // cannot reach the app).
-// - Write the HTML directly in the tag (long text). If the tag is defined with the file type, its value is a file in
-// maps/<map name>.data/, such as html/progress.html.
+// - Write the HTML directly in the tag (long text), or the path of a file in maps/<map name>.data/, such as
+// html/progress.html. If the tag is defined with the file type, the extension does not matter.
 // Choose, create, and edit such files on the files tab or in the value field (plugins/files/).
 // - Size: EMBED_TAG.width (also by dragging the lower-right corner) and EMBED_TAG.height, in px (320 by default).
 // - window.mindmap inside the HTML:
@@ -31,10 +31,11 @@ export default function (api) {
   const attrs = (n) => n.meta?.attrs || {};
   const srcOf = (n) => { const v = attrs(n)[KEY]; return typeof v === 'string' ? v : ''; };
   /**
-   * If the tag is defined with the file type, its value is a path in the map's data folder. The extension does not
-   * matter.
+   * Path in the map's data folder: a value that is only a file name ending in .html or .htm, or any value if the tag is
+   * defined with the file type.
    */
-  const fileName = (src) => (S.doc?.schema?.attrs?.[KEY]?.type === 'file' && src.trim() ? src.trim() : null);
+  const isPath = (src) => S.doc?.schema?.attrs?.[KEY]?.type === 'file' || /^[^<>\r\n]+\.html?$/i.test(src.trim());
+  const fileName = (src) => (src.trim() && isPath(src) ? src.trim() : null);
   const heightOf = (n) => { const v = Number(attrs(n)[H_KEY]); return Number.isFinite(v) && v >= 60 ? Math.min(3000, v) : H_DEF; };
 
   /** Data of the node and its descendants, as passed to the HTML. */
@@ -189,7 +190,7 @@ addEventListener('error',function(e){parent.postMessage({mm:T,type:'error',messa
 
   // Plugin tags, listed in the tag window and suggested while typing
   api.tagDef([
-    { key: KEY, type: 'longtext', desc: localized('HTML to display in this node. Enter HTML directly, or use a map file path with a File tag.') },
+    { key: KEY, type: 'longtext', desc: localized('HTML to display in this node. Enter HTML directly, or the path of a map file such as html/progress.html.') },
     { key: H_KEY, type: 'number', desc: localized('Height of the HTML or Markdown frame in pixels') },
     { key: EMBED_TAG.width, type: 'number', desc: localized('Frame width in pixels. Drag the lower-right corner to resize.') },
   ]);

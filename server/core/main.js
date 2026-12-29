@@ -8,16 +8,18 @@ import { execFile, spawn } from 'node:child_process';
 import { normalizeDoc, newDoc, applyNewMapDefaults, nowISO, findNode, ulid, commentedTargets, commentTarget, syncTitle, oneLine, walk, isLocalLink } from '../../shared/model.js';
 import { tools as docTools, toolMap } from './ops.js';
 import { parseAny, exportAny, guessFormat, countNodes } from './io.js';
-import { browse, openInOS, backupFile, listBackups, restoreBackup, resolvePath, isInside } from './refs.js';
+import { browse, openInOS, backupFile, listBackups, restoreBackup, resolvePath, isInside, resetImportedRefRoles } from './refs.js';
 import { allowNetworkPath, checkNetworkPath } from './network-paths.js';
 import { touchFolder, pinFolder, hideFolder, listFolders } from './folders.js';
 import { launchSettings, setLaunchSettings, shortcutTarget, launchFile } from './launch.js';
 import { reportPerf, getPerf } from './perf.js';
 import { startUICheck, checkNow } from './uicheck.js';
 import { snapshot, diffSnap, applyPatch, buildDoc, isPluginActor } from './history.js';
-import { loadServerParts, pluginTools, findPluginTool, exposedTools, findExposedTool, pluginContext, autoPlan, approvedOf, reportPlugins, setCoreHooks, removeImportedPluginApprovals } from './plugins.js';
+import { createLocks, brokenLock, contentOf, isAI } from './locks.js';
+import { loadServerParts, pluginTools, findPluginTool, exposedTools, findExposedTool, pluginContext, autoPlan, approvedOf, pluginSetup, setPluginSetup, reportPlugins, setCoreHooks, removeImportedPluginApprovals } from './plugins.js';
 import { fork } from 'node:child_process';
 import { clientLocale } from '../client.js';
+import { SCOPES } from '../git.js';
 import { DELETE_REASON } from '../../shared/reserved.js';
 import { textFor, setTextLocale, localizedError, textIn, errorIn, packText } from '../../shared/t.js';
 
@@ -49,6 +51,8 @@ const docs = new Map(); // name to { doc, text (file contents last read or writt
 /** Current snapshot, created if missing. Call it before changing the map, so that it holds the state at that time. */
 const snapOf = (e) => (e.snap || (e.snap = snapshot(e.doc)));
 const send = (m) => { if (process.send) process.send(m); };
+const names = new Map(); // Actor of an AI -> name on the screen, as the kernel tells it with each call
+const locks = createLocks({ file: path.join(ROOT, 'state', 'locks.json'), changed: (info) => send({ event: 'locks', ...info }) });
 const fileOf = (name) => path.join(MAPS, name + '.json');
 const safeName = (name) => {
   const s = String(name || '').trim().replace(/\.json$/i, '').replace(/[\\/:*?"<>|\s]+/g, '-');
@@ -109,6 +113,8 @@ function commit(name, e, _before, actor, label) {
   const prev = snapOf(e), next = snapshot(e.doc);
   const patch = diffSnap(prev, next);
   if (!patch) return false;
+  name = safeName(name);
+  locks.check(name, prev, next, patch, actor); // Stops here if the change breaks a lock of someone else
   persist(name, e); // A failure stops here, and the snapshot and history stay as they are. The caller restores the document
   e.snap = next;
   if (!isPluginActor(actor)) {
@@ -116,22 +122,31 @@ function commit(name, e, _before, actor, label) {
     if (e.undo.length > 200) e.undo.shift();
     e.redo = [];
   }
+  locks.used(actor);
   announce(name, e, actor, label, patch);
   return true;
 }
 
-/** Undo (from = 'undo', to = 'redo') or redo (the reverse). The history changes only after the save succeeded. */
+/**
+ * Undo (from = 'undo', to = 'redo') or redo (the reverse). The history changes only after the save succeeded.
+ * The user undoes the last change of anyone, and the result says whose it was. An AI undoes only its own.
+ */
 function stepHistory(name, from, to, actor) {
   const e = load(name), ent = e[from].at(-1);
   if (!ent) return null;
-  const { snap, inverse } = applyPatch(snapOf(e), ent.patch), doc = e.doc;
+  if (isAI(actor) && ent.actor !== actor) throw localizedError(localized('The last change was not made by you, so you cannot undo it. Change the nodes back instead, or ask the user to press Ctrl+Z.'));
+  const prev = snapOf(e), { snap, inverse } = applyPatch(prev, ent.patch), doc = e.doc;
+  locks.check(name, prev, snap, inverse, actor);
   e.doc = buildDoc(snap);
   try { persist(name, e); } catch (err) { e.doc = doc; throw err; }
   e.snap = snap;
   e[from].pop();
   e[to].push({ patch: inverse, actor: ent.actor, label: ent.label });
   announce(name, e, actor, from, inverse);
-  return e[from].length;
+  // Nodes that really changed. Their parents are in the patch too if only the list of children differs
+  const real = inverse.nodes.filter(([id, was]) => { const now = snap.nodes.get(id) ?? null; return was === null || now === null || contentOf(was) !== contentOf(now); });
+  const [id, was] = real[0] || inverse.nodes[0] || [];
+  return { left: e[from].length, by: ent.actor, nodes: real.length || inverse.nodes.length, ...(id ? { text: oneLine(JSON.parse(was ?? snap.nodes.get(id)).text, 30) } : {}) };
 }
 
 function runDocTool(name, toolName, args, actor, locale) {
@@ -252,6 +267,7 @@ const extraTools = [
         if (moveData && !sameDir && fs.existsSync(dataDirOf(to))) throw localizedError(localized('The data folder maps/{value1}.data/ already exists. Clear it first or use moveData: false.', { value1: to }));
         if (a.title) setMapTitle(e.doc, a.title);
         docs.delete(from);
+        locks.renameMap(from, to);
         const tmp = path.join(MAPS, to + '.renaming.tmp');
         fs.renameSync(fileOf(from), tmp);
         fs.renameSync(tmp, fileOf(to)); // Go through a temporary name, so that a change of letter case only also takes effect
@@ -300,10 +316,12 @@ const extraTools = [
     run: (a, actor, locale) => {
       const name = safeName(a.name);
       if (!mapExists(name)) throw localizedError(localized('Map not found: {value1}', { value1: name }));
+      if (locks.others(name, actor).length) throw localizedError(localized('The map “{map}” has nodes locked by others. Remove the locks before deleting it.', { map: name }));
       if (listMaps().length <= 1) throw localizedError(localized('Create another map before deleting the last one'));
       const b = backupFile(fileOf(name), { by: actor, reason: DELETE_REASON, locale });
       if (!b.backedUp && !b.id) throw localizedError(localized('Deletion stopped because the map could not be backed up: {value1}', { value1: (b.skipped || '') }));
       docs.delete(name);
+      locks.dropMap(name);
       fs.unlinkSync(fileOf(name));
       const maps = listMaps();
       send({ event: 'maps', maps });
@@ -343,18 +361,43 @@ const extraTools = [
       return { name, rootId: e.doc.root.id };
     },
   },
+  // ---------- Locks (server/core/locks.js) ----------
+  {
+    name: 'lock_nodes', mutates: true, description: localized('Lock nodes so that only you can change them, while others can still read them. branch:true locks the whole branch, including new nodes. Give a short reason. Unlock as soon as you finish. A lock ends by itself when you make no change for a while.'),
+    params: { map: S, ids: { type: 'array', items: S }, branch: B, reason: S, allow: { type: 'array', items: S } }, required: ['ids'],
+    run: (a, actor) => { const map = safeName(a.map); return { locked: locks.lock(map, snapOf(load(map)), a, actor, names.get(actor)).map(({ id, branch }) => ({ id, branch })), ...(isAI(actor) ? { endsAfterMinutesWithoutChange: locks.minutes } : {}) }; },
+  },
+  {
+    name: 'unlock_nodes', mutates: true, description: localized('Remove locks from nodes. Omit ids to remove all your locks in the map. Only the user can remove the locks of others.'),
+    params: { map: S, ids: { type: 'array', items: S } },
+    run: (a, actor) => ({ unlocked: locks.unlock(safeName(a.map), a.ids, actor) }),
+  },
+  {
+    name: 'list_locks', description: localized('List the locked nodes of the map, with the owner, reason, and time of the last change.'),
+    params: { map: S },
+    run: (a, actor) => {
+      const map = safeName(a.map), snap = snapOf(load(map));
+      locks.prune(map, snap);
+      return { minutes: locks.minutes, locks: locks.list(map).map((l) => ({ ...l, text: oneLine(JSON.parse(snap.nodes.get(l.id)).text, 60), at: new Date(l.at).toISOString(), since: new Date(l.since).toISOString(), ...(l.by === actor || l.allow?.includes(actor) ? { youMayChange: true } : {}) })) };
+    },
+  },
+  {
+    name: 'set_lock_minutes', mutates: true, description: localized('Set after how many minutes without a change the lock of an AI ends (0 = no limit). This operation is available in the browser only.'),
+    params: { minutes: { type: 'number' } }, required: ['minutes'],
+    run: (a, actor) => { if (actor !== 'user') throw localizedError(localized('Only the user can change this on the screen')); return { minutes: locks.setMinutes(a.minutes) }; },
+  },
   {
     name: 'undo', description: localized('Undo the latest map change.'), params: { map: S },
     run: (a, actor, locale) => {
-      const left = stepHistory(safeName(a.map), 'undo', 'redo', actor);
-      return left === null ? { ok: false, message: localized('There are no changes to undo').in(locale) } : { ok: true, undoLeft: left };
+      const done = stepHistory(safeName(a.map), 'undo', 'redo', actor);
+      return done === null ? { ok: false, message: localized('There are no changes to undo').in(locale) } : { ok: true, undoLeft: done.left, by: done.by, nodes: done.nodes, text: done.text };
     },
   },
   {
     name: 'redo', description: localized('Redo the latest undone map change.'), params: { map: S },
     run: (a, actor, locale) => {
-      const left = stepHistory(safeName(a.map), 'redo', 'undo', actor);
-      return left === null ? { ok: false, message: localized('There are no changes to redo').in(locale) } : { ok: true, redoLeft: left };
+      const done = stepHistory(safeName(a.map), 'redo', 'undo', actor);
+      return done === null ? { ok: false, message: localized('There are no changes to redo').in(locale) } : { ok: true, redoLeft: done.left, by: done.by, nodes: done.nodes, text: done.text };
     },
   },
   {
@@ -394,10 +437,11 @@ const extraTools = [
         const doc = format === 'json' && JSON.parse(content).root ? JSON.parse(content) : applyNewMapDefaults({ title: rootSpec.text, root: rootSpec }); // A map JSON keeps its own settings. Other imports get the display rules of new maps.
         normalizeDoc(doc, actor);
         removeImportedPluginApprovals(doc);
+        const resetRoles = resetImportedRefRoles(doc);
         const e = { doc, undo: [], redo: [] };
         persist(name, e); docs.set(name, e);
         send({ event: 'maps', maps: listMaps() });
-        return { map: name, rootId: doc.root.id, nodes: countNodes([doc.root]) };
+        return { map: name, rootId: doc.root.id, nodes: countNodes([doc.root]), ...(resetRoles ? { resetRoles } : {}) };
       }
       const e = load(a.map);
       const before = JSON.stringify(e.doc);
@@ -433,6 +477,12 @@ const extraTools = [
     name: 'node_changes', description: localized('Compare the history of a node\'s text, tags, link, note, color, or position across Git checkpoints.'),
     params: { id: S, map: S, limit: { type: 'number' } }, required: ['id'],
     run: (a, _actor, locale) => nodeChanges(safeName(a.map), a.id, Math.min(Math.max(Number(a.limit) || 80, 1), 400), locale),
+  },
+
+  {
+    name: 'restore_preview', description: localized('List the maps that git_restore would change, remove, or bring back. Changes nothing.'),
+    params: { commit: S, scope: S }, required: ['commit'],
+    run: (a) => restorePreview(a.commit, a.scope || 'all'),
   },
 
   // ---------- File operations of references, across maps ----------
@@ -481,6 +531,15 @@ const extraTools = [
     name: 'set_launch_settings', description: localized('Set the allowed types for opening local files. This operation is available in the browser only.'),
     params: { enabled: B, confirm: B, exts: { type: 'array', items: S } },
     run: (a, actor) => setLaunchSettings(a, actor),
+  },
+  {
+    name: 'get_plugin_setup', description: localized('Read which extensions are on for all maps on this computer (first setup). guide: true adds the guide text and which AI agents were found.'),
+    params: { guide: B }, run: (a, _actor, locale) => pluginSetup(locale, a),
+  },
+  {
+    name: 'set_plugin_setup', description: localized('Answer the first setup. This operation is available in the browser only.'),
+    params: { on: { type: 'array', items: S } }, required: ['on'],
+    run: (a, actor, locale) => setPluginSetup(a, actor, locale),
   },
   {
     name: 'shortcut_target', description: localized('Read the destination of a Windows .lnk shortcut.'),
@@ -582,6 +641,25 @@ const gitBlobs = (specs) => new Promise((resolve, reject) => {
   p.stdin.end(specs.join('\n') + '\n');
 });
 
+/** What git_restore would do: maps that change, disappear (made after that checkpoint), or come back, and other files. */
+async function restorePreview(commit, scope) {
+  const paths = SCOPES[scope];
+  if (!paths) throw localizedError(localized('scope must be all, data, or tool'));
+  const full = (await gitOut(['rev-parse', '--verify', commit + '^{commit}'])).trim();
+  const [diff, fresh] = await Promise.all([
+    gitOut(['diff', '--no-renames', '--name-status', '-z', full, '--', ...paths]),
+    gitOut(['ls-files', '--others', '--exclude-standard', '-z', '--', ...paths]), // Saved automatically before restoring, so these disappear too
+  ]);
+  const out = { change: [], remove: [], back: [], others: 0 }, d = diff.split('\0');
+  const put = (state, file) => {
+    const map = /^maps\/([^/]+)\.json$/.exec(file)?.[1];
+    if (map) out[state === 'A' ? 'remove' : state === 'D' ? 'back' : 'change'].push(map); else out.others++;
+  };
+  for (let i = 0; i + 1 < d.length; i += 2) put(d[i], d[i + 1]);
+  for (const f of fresh.split('\0').filter(Boolean)) put('A', f);
+  return out;
+}
+
 const CHANGE_FIELDS = ['text', 'note', 'link', 'color', 'parent'];
 function nodeSnap(doc, id, locale) {
   const f = findNode(doc, id);
@@ -667,7 +745,7 @@ function refContaining(p) {
 }
 
 function toolList(locale) {
-  const mapParam = { map: { type: 'string', description: localized('Target map name. Omit to use the map open in the browser.').in(locale) } };
+  const mapParam = { map: { type: 'string', description: localized('Target map name. Omit to use your work map: the one on the screen when the user asked, or the one assigned to you.').in(locale) } };
   const fmt = (t, withMap) => ({
     name: t.name, description: textIn(t.description, locale), mutates: !!t.mutates,
     inputSchema: { type: 'object', properties: { ...(withMap ? mapParam : {}), ...t.params }, required: t.required || [] },
@@ -696,6 +774,7 @@ function call(tool, args, actor, locale) {
   guardPath(tool, args, actor);
   if (tool === 'plugin_report' && args.map) { const m = safeName(args.map); if (m !== activeMap) { activeMap = m; syncAuto(); } }
   if (tool === '__list_tools') return toolList(locale);
+  if (tool === '__release_locks') return locks.release(args).length;
   if (extraMap.has(tool)) return extraMap.get(tool).run(args, actor, locale);
   if (toolMap.has(tool) || exposedTools().some((x) => x.def.name === tool)) {
     const { map, ...rest } = args;
@@ -707,6 +786,7 @@ function call(tool, args, actor, locale) {
 process.on('message', (m) => {
   if (!m || m.id === undefined) return;
   const done = (r) => send({ id: m.id, result: r ?? null });
+  if (m.who) names.set(m.actor, m.who);
   const fail = (err) => send({ id: m.id, error: err?.message ? errorIn(err, m.locale) : String(err), text: packText(err?.text) });
   try {
     const r = call(m.tool, m.args, m.actor || 'unknown', m.locale);
@@ -738,6 +818,9 @@ function onFileChange(file) {
       e.snap = snapshot(doc);
       const patch = diffSnap(prev, e.snap);
       if (patch) {
+        const broken = brokenLock(locks.list(name), prev, e.snap, patch); // Too late to stop it, so tell the user
+        if (broken) send({ event: 'log', type: 'lock_bypassed', detail: { map: name, id: broken.id, by: broken.lock.by, name: broken.lock.name } });
+        locks.prune(name, e.snap);
         e.undo.push({ patch, actor: 'external', label: 'file-edit' }); if (e.undo.length > 200) e.undo.shift(); e.redo = [];
         send({ event: 'doc', map: name, doc, actor: 'external', label: 'file-edit' });
         notifyAuto(name, 'external', 'file-edit', patch);
@@ -769,7 +852,7 @@ try {
 // Runs only plugins that are on and approved in the map open in the browser (activeMap, learned from plugin_report).
 // Their changes have the actor "plugin:<plugin ID>" (not in the undo history), need the map-write permission, and
 // apply only to the open map.
-const AUTO_TOOLS_DENY = new Set(['undo', 'redo', 'plugin_set', 'plugin_call', 'set_launch_settings', 'launch_path']); // Tools that automatic processing must not call
+const AUTO_TOOLS_DENY = new Set(['undo', 'redo', 'plugin_set', 'plugin_call', 'set_launch_settings', 'set_plugin_setup', 'launch_path']); // Tools that automatic processing must not call
 function startAutoHost() {
   const child = fork(path.join(ROOT, 'server/core/autohost.js'), [], { cwd: ROOT, stdio: ['ignore', 'inherit', 'inherit', 'ipc'] });
   autoHost = child;
@@ -827,4 +910,7 @@ function onAutoMessage(child, m) {
 }
 startAutoHost();
 
+for (const m of new Set(locks.info().locks.map((l) => l.map))) if (!mapExists(m)) locks.dropMap(m); // Maps removed while the app was not running
+setInterval(() => { for (const l of locks.expire()) send({ event: 'log', type: 'lock_expired', detail: { map: l.map, id: l.id, by: l.by, name: l.name } }); }, 15e3).unref();
+send({ event: 'locks', ...locks.info() });
 send({ event: 'ready', maps: listMaps() });

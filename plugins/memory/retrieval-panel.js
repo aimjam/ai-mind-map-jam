@@ -1,6 +1,7 @@
 // Window for the shared filters, and for checking and requesting per knowledge. Checking alone never changes the map.
 import { fmtDate } from '/app/core.js';
 import { confirmAction } from '/app/window.js';
+import { openDialog } from '/app/dialog.js';
 import { composeRequest, tag, textTag, nodeRef, intentName } from '/app/aimessage.js';
 import { pasteToAgent, defaultAgent } from '/app/panels/terminal.js';
 import { setText } from '/app/textplace.js';
@@ -24,6 +25,21 @@ function requestMessage(node, preview, purpose) {
       nodeRef(node), textTag('retrieval', { chars: preview.chars }, JSON.stringify(args)),
       textTag('comment', { intent: intentName('edit') }, task),
     ])],
+  });
+}
+
+/** Show what will be sent and what the AI will change. true = send */
+function confirmSend(h, node, preview, message) {
+  return new Promise((resolve) => {
+    let ok = false;
+    const line = (name, text) => h('p', {}, h('b', {}, name), h('br'), text);
+    const d = openDialog({ id: 'memory-rebuild-send', cls: 'fb-dialog', title: t('Ask AI to rebuild this knowledge?'), modal: true, onClose: () => resolve(ok), content: h('div', {},
+      line(t('What happens'), t('The request goes to the AI in the terminal. It reads {count} originals ({chars} characters) and rewrites the note, and if needed the heading, of “{name}”. This uses some of your AI plan.', { count: preview.selected, chars: preview.chars.toLocaleString(), name: node.text.slice(0, 40) })),
+      line(t('What does not happen'), t('The originals and other nodes are not changed or deleted.')),
+      line(t('Undo'), t('Ctrl+Z restores the note and heading. What was sent to the AI cannot be taken back.')),
+      h('details', {}, h('summary', {}, t('Read the whole request')), h('pre', { class: 'cm-preview' }, message)),
+      h('div', { class: 'btns' }, h('button', { onclick: () => d.close() }, t('Cancel')), confirmAction(h('button', { onclick: () => { ok = true; d.close(); } }, t('Send to AI'))))) });
+    if (!d) resolve(false);
   });
 }
 
@@ -122,7 +138,7 @@ export function openRetrieval(api, node, mount) {
   const info = h('div', { class: 'mem-preview', 'aria-live': 'polite' });
   const result = h('div', { class: 'mem-preview-items' });
   const status = h('span', { class: 'muted small' });
-  const send = btn(t('Rebuild with AI'), async () => {
+  const send = btn(t('Rebuild with AI…'), async () => {
     if (!preview?.selected || saving) return;
     const chosen = preview;
     saving = true;
@@ -130,7 +146,9 @@ export function openRetrieval(api, node, mount) {
     try {
       await api.callTool('retrieve_originals', { id, preview: true, filters: chosen.filters, token: chosen.token });
       if (!dlg.w.isConnected || preview !== chosen || map !== S.ui.map) return;
-      const r = pasteToAgent(defaultAgent(), requestMessage(current(), chosen, purpose.value.trim()), { submit: true });
+      const message = requestMessage(current(), chosen, purpose.value.trim());
+      if (!await confirmSend(h, current(), chosen, message) || !dlg.w.isConnected || preview !== chosen || map !== S.ui.map) return;
+      const r = pasteToAgent(defaultAgent(), message, { submit: true });
       if (!r.ok) { notify(r.reason, 'warn'); return; }
       dlg.close();
       notify(tn('Asked AI to rebuild the knowledge from {count} originals', chosen.selected), 'success');

@@ -1,3 +1,5 @@
 [mcp_servers.mindmap]
 command = "node"
 args = ["server/mcp.js"]
+# Codex passes on only the variables listed here. They tell the app which AI in its list this is
+env_vars = ["MINDMAP_ACTOR", "MINDMAP_PORT"]

@@ -6,6 +6,7 @@ import { numField, debounced } from '/app/numfield.js';
 import { launchSettings, saveLaunchSettings } from '/app/launch.js';
 import { EXEC_EXTS, MACRO_EXTS, COMMON_DOC_EXTS } from '/shared/model.js';
 import { pluginGroup } from '/app/plugins.js';
+import { setupGroup } from '/app/setup.js';
 import { textFor } from '/shared/t.js';
 
 const { t: localized } = textFor(import.meta.url);
@@ -238,5 +239,6 @@ export function renderDisplaySettings(rerender) {
       h('label', { class: 'ds-check' }, h('input', { type: 'checkbox', checked: ds.grayText !== false, onchange: (e) => save('grayText', e.target.checked) }), localized(' Reduce color fringing (grayscale smoothing)')),
       h('p', { class: 'ds-help' }, localized('Prevents ClearType color fringes in this app, especially around light text in a dark theme. Edges may look slightly softer.'))),
     h('div', { class: 'btns ds-foot' }, h('button', { title: localized('Restore the defaults for this section'), onclick: reset }, localized('Reset to defaults'))),
+    setupGroup(), // Features for all maps of this computer (app/setup.js)
     pluginGroup()); // Plugins of this map (app/plugins.js). Not affected by restoring the defaults.
 }

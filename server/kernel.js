@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { createGit } from './git.js';
 import { createPtyManager } from './pty.js';
+import { createSeats } from './seats.js';
 import { resolveLocale, validLanguage } from '../shared/i18n.js';
 import { textFor, setTextLocale, localizedError, textIn, errorIn, packText } from '../shared/t.js';
 import { switchView, renameView, routePatch } from './mapviews.js';
@@ -70,6 +71,8 @@ function recentClientErrors() {
 }
 let restartNeeded = false;
 const browsers = new Set();
+const debounced = new Map();
+function debounce(key, ms, fn) { clearTimeout(debounced.get(key)); debounced.set(key, setTimeout(fn, ms)); }
 
 function log(type, detail = {}, actor = 'system') {
   const e = { seq: ++seq, at: new Date().toISOString(), actor, type, detail };
@@ -107,11 +110,69 @@ function setUI(patch, { from = null, cmd = null } = {}) {
   scheduleStateWrite();
 }
 
+// ---------- Seats: the AIs at work (server/seats.js) ----------
+let lockState = { locks: [], minutes: 0 }; // Locks on nodes, as the core announced them (server/core/locks.js)
+const seats = createSeats({
+  labelOf: (kind) => config.agents?.[kind]?.label,
+  screenMap: () => ui.map, hasMap: (name) => mapsList.includes(name), selected: () => ui.selection || [],
+  onChange: () => debounce('seats', 60, tellSeats),
+  onEnd: (s) => { rawCore('__release_locks', { by: [s.actor] }, 'system').catch(() => {}); },
+});
+/** Call it directly before the screen state refers to a new seat, so that the screen knows the seat. */
+function tellSeats() { broadcast({ type: 'seats', seats: seats.list() }); scheduleStateWrite(); }
+const kindOf = (id) => (config.agents?.[id] ? id : String(id || '').replace(/-\d+$/, ''));
+/** Open the first seat when the server starts. The program itself starts when the screen shows it. */
+function firstSeat() {
+  const kinds = Object.keys(config.agents || {});
+  const kind = [kindOf(ui.agent), config.defaultAgent, kinds[0]].find((k) => kinds.includes(k));
+  if (kind) ui.agent = seats.open(kind).id;
+}
+/** Close the seat of a built-in terminal. The screen moves on to another AI. */
+function closeSeat(id) {
+  const s = seats.get(id);
+  if (!s || s.external) return;
+  pty.kill(id);
+  seats.close(id);
+  tellSeats();
+  if (ui.agent === id) setUI({ agent: seats.list().find((x) => !x.external)?.id || null });
+}
+const showNote = localized('The user is looking at another map, so the screen did not change. The user got a notice.');
+/** Tell the user about work on a map that is not on the screen, without moving the screen. */
+function announceElsewhere(seat, map, ids = []) {
+  broadcast({ type: 'ai-elsewhere', seat: seat.id, name: seats.nameOf(seat), map, ids });
+  return { shown: false, map, screenMap: ui.map };
+}
+/** Screen state that belongs to the map on the screen. An AI that works on another map must not change it. */
+const MAP_UI = new Set(['map', 'view', 'layout', 'selection', 'editing', 'viewport', 'filter', 'sort', 'branchFilters', 'branchFocus', 'selFilter', 'analysis', 'focusDim', 'fileView', 'recentFilters', 'wide']);
+const VIEW_TOOLS = new Set(['ui_set_view', 'ui_set_filter', 'ui_set_sort', 'ui_apply_view', 'ui_fit']);
+/** Calls that would change the screen, from an AI that works on another map. Returns undefined for all other calls. */
+async function callElsewhere(seat, tool, args, locale) {
+  const work = seats.workMap(seat);
+  if (tool === 'open_map') {
+    if (!mapsList.includes(args.name)) return undefined; // The tool itself reports that it is missing
+    if (seat.map && seat.map !== args.name && !args.show) return { map: seat.map, shown: false, note: localized('The user assigned the map “{map}” to you, so it stays your map. Pass map to read another one. Pass show:true only if the user asked to open this map on the screen.', { map: seat.map }).in(locale) };
+    if (!seat.map) seats.follow(seat, args.name);
+    if (work === ui.map || args.show || args.name === ui.map) return undefined;
+    return { ...announceElsewhere(seat, args.name), map: args.name, note: showNote.in(locale) };
+  }
+  if (work === ui.map) return undefined;
+  if (tool === 'ui_select') return { selection: args.ids, ...announceElsewhere(seat, work, args.ids || []), note: showNote.in(locale) };
+  if (VIEW_TOOLS.has(tool)) return { shown: false, screenMap: ui.map, note: localized('The user is looking at another map, so the screen did not change.').in(locale) };
+  if (tool === 'ui_set') {
+    const dropped = Object.keys(args.patch || {}).filter((k) => MAP_UI.has(k));
+    if (!dropped.length) return undefined;
+    const patch = Object.fromEntries(Object.entries(args.patch).filter(([k]) => !MAP_UI.has(k)));
+    if (Object.keys(patch).length) await applyUI(patch);
+    return { shown: false, notChanged: dropped, screenMap: ui.map, note: localized('The user is looking at another map, so the screen did not change.').in(locale) };
+  }
+  return undefined;
+}
+
 // ---------- Core (child process) ----------
 let core = null, coreStatus = 'starting', coreError = '', coreTools = [], mapsList = [];
 let callId = 0;
 const pending = new Map();
-let readyWaiters = [];
+let readyWaiters = [], lockOwnersChecked = false;
 
 function startCore() {
   coreStatus = 'starting';
@@ -130,13 +191,15 @@ function startCore() {
     } else if (m.event === 'ready') {
       coreStatus = 'ok'; coreError = ''; mapsList = m.maps;
       rawCore('__list_tools', {}).then((t) => { coreTools = t; }).catch(() => {});
+      if (!lockOwnersChecked) { lockOwnersChecked = true; rawCore('__release_locks', { keep: seats.list().map((s) => s.id) }, 'system').catch(() => {}); } // After a restart, the AIs of the built-in terminals are gone
       ensureMap().finally(() => { readyWaiters.forEach((f) => f()); readyWaiters = []; broadcast({ type: 'core', status: 'ok', maps: mapsList }); });
     } else if (m.event === 'doc') {
       broadcast({ type: 'doc', map: m.map, doc: m.doc, actor: m.actor, label: m.label });
       if (m.actor === 'external') log('file_edit', { map: m.map, note: localized('The app loaded an external change to the map JSON file').in(localize()) }, 'external');
       scheduleCommit('data');
-    } else if (m.event === 'maps') { mapsList = m.maps; broadcast({ type: 'maps', maps: mapsList }); }
-    else if (m.event === 'log') { if (m.type === 'map_renamed') renameView(mapViews, ui, m.detail.from, m.detail.to); log(m.type, m.detail, 'core'); }
+    } else if (m.event === 'maps') { mapsList = m.maps; broadcast({ type: 'maps', maps: mapsList }); debounce('seatmaps', 500, () => seats.mapsChanged()); }
+    else if (m.event === 'locks') { lockState = { locks: m.locks, minutes: m.minutes }; broadcast({ type: 'locks', ...lockState }); }
+    else if (m.event === 'log') { if (m.type === 'map_renamed') { renameView(mapViews, ui, m.detail.from, m.detail.to); seats.renamed(m.detail.from, m.detail.to); } log(m.type, m.detail, 'core'); }
   });
   child.on('exit', (code) => {
     if (child !== core) return;
@@ -163,7 +226,8 @@ function rawCore(tool, args, actor, locale = localize()) {
   return new Promise((resolve, reject) => {
     const id = ++callId;
     pending.set(id, { resolve, reject });
-    try { core.send({ id, tool, args, actor, locale }); } catch (err) { pending.delete(id); reject(err); }
+    const seat = seats.find(actor);
+    try { core.send({ id, tool, args, actor, locale, ...(seat ? { who: seats.nameOf(seat) } : {}) }); } catch (err) { pending.delete(id); reject(err); }
   });
 }
 async function callCore(tool, args, actor, locale = localize()) {
@@ -213,7 +277,7 @@ const kernelTools = [
     name: 'get_state',
     description: localized('Read the active map, selected nodes, display settings, filters, current edit, application health, and recent events. Pass events:0 to omit events.'),
     params: { events: N },
-    run: (a, _actor, locale) => getState(a.events ?? 25, locale),
+    run: (a, actor, locale) => getState(a.events ?? 25, locale, seats.find(actor)),
   },
   {
     name: 'get_events', description: localized('Read recent events. Use sinceSeq to continue after a sequence number, or actor to filter by source.'),
@@ -221,7 +285,7 @@ const kernelTools = [
     run: (a) => events.filter((e) => e.seq > (a.sinceSeq || 0) && (!a.actor || e.actor === a.actor)).slice(-(a.limit || 50)),
   },
   {
-    name: 'open_map', description: localized('Open a map by name in the browser. Filters and arrangement are remembered for each map, and a map opened for the first time has no filter.'), params: { name: S }, required: ['name'],
+    name: 'open_map', description: localized('Open a map by name in the browser. Filters and arrangement are remembered for each map, and a map opened for the first time has no filter.'), params: { name: S, show: B }, required: ['name'],
     run: async (a) => { await callCore('map_summary', { map: a.name }); setUI({ ...switchView(mapViews, ui, a.name, mapsList), map: a.name, selection: [], editing: null }, { cmd: { name: 'fit' } }); return { map: a.name }; },
   },
   {
@@ -288,13 +352,32 @@ const kernelTools = [
   { name: 'git_diff', description: localized('Show a summary of current changes or the changes in a given commit. A path filter is optional.'), params: { commit: S, path: S }, run: (a) => git.diff(a) },
   {
     name: 'git_restore', description: localized('Restore a checkpoint. Scope data restores maps, tool restores the program, and all restores both. The restoration adds a checkpoint.'),
-    params: { commit: S, scope: S }, required: ['commit'],
+    params: { commit: S, scope: S, force: B }, required: ['commit'],
     run: async (a, actor, locale) => {
+      if (a.scope !== 'tool' && !(actor === 'user' && a.force)) {
+        const others = lockState.locks.filter((l) => l.by !== actor);
+        if (others.length) throw localizedError(localized('Nodes are locked in: {maps}. Restoring would change them. The user can remove the locks or confirm the restoration on the screen.', { maps: [...new Set(others.map((l) => l.map))].join(', ') }));
+      }
       await git.checkpoint(localized('Automatic save before restore').in(locale), localized('Automatic: ').in(locale), locale).catch(() => {});
       const r = await git.restore({ commit: a.commit, scope: a.scope || 'all' }, locale);
       log('git_restore', r, actor);
       return r;
     },
+  },
+  {
+    name: 'set_work_map', description: localized('Set the map assigned to you, so that calls without map always go there, whatever map is on the screen. Use it when the user assigns a map to you. Pass map:null to work again on the map that is open when the user asks.'),
+    params: { map: { type: ['string', 'null'] } }, required: ['map'],
+    run: (a, actor) => {
+      const seat = seats.find(actor);
+      if (!seat) throw localizedError(localized('Only an AI has an assigned map'));
+      if (a.map && !mapsList.includes(a.map)) throw localizedError(localized('Map not found: {value1}. Use list_maps to see available maps.', { value1: a.map }));
+      seats.assign(seat, a.map);
+      return { assignedMap: seat.map, workMap: seats.workMap(seat), screenMap: ui.map };
+    },
+  },
+  {
+    name: 'list_agents', description: localized('List the AI agents at work now, with the map of each one and the number of its locks.'), params: {},
+    run: (_a, actor) => { const me = seats.find(actor); return seats.list().map((s) => ({ id: s.id, name: s.name, ...(me?.id === s.id ? { you: true } : {}), map: s.work, ...(s.map ? { assigned: true } : {}), working: s.busy, ...(s.external ? { outsideApp: true } : {}), locks: lockState.locks.filter((l) => l.by === 'ai:' + s.id).length })); },
   },
   { name: 'reload_app', description: localized('Reload the browser application.'), params: {}, run: () => { broadcast({ type: 'reload' }); return { ok: true }; } },
   {
@@ -304,7 +387,7 @@ const kernelTools = [
   },
 ];
 const kernelMap = new Map(kernelTools.map((t) => [t.name, t]));
-const READ_ONLY = new Set(['get_state', 'get_events', 'git_status', 'git_history', 'git_diff']);
+const READ_ONLY = new Set(['get_state', 'list_agents', 'get_events', 'git_status', 'git_history', 'git_diff']);
 
 async function listTools(locale) {
   const definitions = coreStatus === 'ok' ? await callCore('__list_tools', {}, 'system', locale) : coreTools;
@@ -316,16 +399,19 @@ async function listTools(locale) {
 
 const brief = (v) => { const s = JSON.stringify(v ?? {}); return s.length > 300 ? s.slice(0, 300) + '…' : s; };
 
-async function callTool(tool, args = {}, actor = 'unknown', locale = localize()) {
+/** seat: the AI that calls (server/seats.js). null: the user, or a hook of an AI without a seat. */
+async function callTool(tool, args = {}, actor = 'unknown', locale = localize(), seat = null) {
   const k = kernelMap.get(tool);
   try {
     let result;
+    if (seat) seats.beforeCall(seat, tool);
     if (k) {
-      result = await k.run(args || {}, actor, locale);
+      result = seat ? await callElsewhere(seat, tool, args || {}, locale) : undefined;
+      if (result === undefined) result = await k.run(args || {}, actor, locale);
       if (!READ_ONLY.has(tool) && !tool.startsWith('git_')) log('tool', { tool, args: brief(args) }, actor);
     } else {
       const a = { ...(args || {}) };
-      if (a.map === undefined || a.map === null || a.map === '') a.map = ui.map;
+      if (a.map === undefined || a.map === null || a.map === '') a.map = seats.workMap(seat);
       result = await callCore(tool, a, actor, locale);
       const def = coreTools.find((t) => t.name === tool);
       if (!def || def.mutates || ['undo', 'redo', 'batch', 'import_data', 'export_data', 'create_map'].includes(tool)) log('tool', { tool, args: brief(args) }, actor);
@@ -337,13 +423,19 @@ async function callTool(tool, args = {}, actor = 'unknown', locale = localize())
   }
 }
 
-async function getState(nEvents = 25, locale = localize()) {
+/** seat: the AI that asks. It gets the map on which it works, which can differ from the one on the screen. */
+async function getState(nEvents = 25, locale = localize(), seat = null) {
   let map = null;
-  if (ui.map && coreStatus === 'ok') {
-    try { map = { name: ui.map, ...(await callCore('map_summary', { map: ui.map, ids: ui.selection })) }; } catch (err) { map = { name: ui.map, error: err.message }; }
+  const work = seats.workMap(seat), here = work === ui.map, now = here ? ui.selection || [] : [];
+  // "This" in a request means the nodes selected when the user asked, also if the user selects others for another AI meanwhile
+  const asked = seats.askedNodes(seat, work) || now, moved = here && String(asked) !== String(now);
+  if (work && coreStatus === 'ok') {
+    try { map = { name: work, ...(await callCore('map_summary', { map: work, ids: asked })) }; } catch (err) { map = { name: work, error: err.message }; }
   }
   const selection = map?.nodes || [];
   if (map) delete map.nodes;
+  const locks = lockState.locks.filter((l) => l.map === work);
+  const others = seat ? seats.list().filter((s) => s.id !== seat.id) : [];
   return {
     tool: {
       name: readJSON(path.join(ROOT, 'shared/brand.json'), {}).name, version: VERSION, url: `http://localhost:${PORT}`, root: ROOT,
@@ -351,10 +443,15 @@ async function getState(nEvents = 25, locale = localize()) {
       ...(restartNeeded ? { restartNeeded: localized('Files under server/ changed. Use restart_server to apply them.').in(locale) } : {}),
       runningAgents: pty.running(), clientErrors: recentClientErrors(),
     },
+    ...(seat ? { you: { id: seat.id, name: seats.nameOf(seat), ...(seat.map ? { assignedMap: seat.map } : {}) } } : {}),
+    ...(others.length ? { otherAgents: others.map((s) => ({ id: s.id, name: s.name, map: s.work, working: s.busy })) } : {}),
     maps: mapsList,
     map,
+    ...(here ? {} : { onScreen: { map: ui.map, note: localized('You work on another map than the one on the screen. ui and events describe the screen.').in(locale) } }),
+    ...(locks.length ? { locks: locks.slice(0, 20).map(({ id, by, name, branch, reason }) => ({ id, by: by === 'user' ? 'user' : name, branch, ...(reason ? { reason } : {}), ...(by === seat?.actor ? { yours: true } : {}) })), lockCount: locks.length } : {}),
     ui: { ...ui },
     selection,
+    ...(moved ? { selectionNote: localized('selection has the nodes that were selected when the user asked you. The user or an AI has selected others since then (ui.selection).').in(locale) } : {}),
     recentEvents: nEvents > 0 ? events.slice(-nEvents) : [], // 0 gives no history (handled separately, because slice(-0) would return everything)
     git: { ...(await git.status().catch((e) => ({ error: e.message }))), ...(gitPaused() ? { autoCommitPausedUntil: new Date(gitPausedUntil).toISOString() } : {}) },
   };
@@ -382,7 +479,7 @@ async function writeSession(patch) {
   const snapshot = await getState(50);
   if (patch) Object.assign(snapshot.ui, patch);
   try {
-    await fs.promises.writeFile(sessionTemp, JSON.stringify({ updatedAt: new Date().toISOString(), ...snapshot, mapViews }, null, 2));
+    await fs.promises.writeFile(sessionTemp, JSON.stringify({ updatedAt: new Date().toISOString(), ...snapshot, mapViews, seats: seats.saved() }, null, 2));
     await replaceFile(sessionTemp, sessionPath);
   } catch (err) {
     await fs.promises.rm(sessionTemp, { force: true }).catch(() => {});
@@ -392,7 +489,7 @@ async function writeSession(patch) {
 /** Before the process ends: keep the open map and the view, which are otherwise written a moment later. */
 function saveViewNow() {
   const temp = path.join(STATE, 'session-exit.tmp');
-  fs.writeFileSync(temp, JSON.stringify({ ...readJSON(sessionPath, {}), updatedAt: new Date().toISOString(), ui, mapViews }, null, 2));
+  fs.writeFileSync(temp, JSON.stringify({ ...readJSON(sessionPath, {}), updatedAt: new Date().toISOString(), ui, mapViews, seats: seats.saved() }, null, 2));
   fs.renameSync(temp, sessionPath);
 }
 function scheduleStateWrite() {
@@ -406,9 +503,17 @@ function scheduleStateWrite() {
 // ---------- Built-in terminal ----------
 const pty = createPtyManager({
   ROOT, getConfig, port: PORT, log: (t, d) => log(t, d),
-  onData: (agent, data) => broadcast({ type: 'pty', op: 'data', agent, data }),
-  onExit: (agent, code, hint, text) => broadcast({ type: 'pty', op: 'exit', agent, code, hint, text }),
+  onData: (agent, data) => { seats.output(agent); broadcast({ type: 'pty', op: 'data', agent, data }); },
+  // A program that ends normally leaves its seat. After an error, the seat stays, so that the user can read the message.
+  onExit: (agent, code, hint, text, killed) => {
+    broadcast({ type: 'pty', op: 'exit', agent, code, hint, text });
+    if (killed) return;
+    if (code === 0) closeSeat(agent); else seats.ended(agent, true);
+  },
 });
+seats.restore(saved.seats);
+firstSeat();
+setInterval(() => seats.sweep(), 1000).unref();
 
 // ---------- HTTP ----------
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.map': 'application/json' };
@@ -425,6 +530,8 @@ const okOrigin = (o) => !o || isPage(o);
  * the page of the app may call as the user. Others are AI agents, whatever name they give.
  */
 const callerOf = (actor, origin) => (actor === 'user' && isPage(origin) ? 'user' : /^ai(:[^\s:]{1,60})?$/.test(actor) ? actor : 'ai');
+/** What an AI outside the app says about its process, checked (server/seats.js). */
+const clientOf = (c) => ({ token: typeof c?.token === 'string' ? c.token.slice(0, 80) : null, session: typeof c?.session === 'string' ? c.session.slice(0, 80) : null, parent: Number(c?.parent) || null, pid: Number.isSafeInteger(c?.pid) && c.pid > 0 ? c.pid : null });
 /**
  * Headers of every response: other sites cannot show the app in a frame (clicks could be stolen) or read its files, and
  * frames inside the app, such as the HTML viewer, cannot go to other sites with the data of the map.
@@ -442,6 +549,13 @@ function sendFile(res, file, locale) {
     res.end(data);
   });
 }
+/** GET /api/state. The prompt hook of an AI names its session, and ask=1 marks a new request of the user. */
+function stateFor(q, locale) {
+  const actor = q.get('actor') || '', client = { session: q.get('session') || null, parent: Number(q.get('parent')) || null };
+  const own = seats.find(actor), seat = own && !own.external ? own : seats.bySession(client);
+  if (q.get('ask')) { if (seat) seats.ask(seat, { signal: true }); else if (client.session || client.parent) seats.askFrom(client); }
+  return getState(Number(q.get('events')) || 25, locale, seat);
+}
 const json = (res, code, body) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(body)); };
 
 const server = http.createServer(async (req, res) => {
@@ -455,7 +569,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET') {
       if (p === '/') return sendFile(res, path.join(ROOT, 'app/index.html'), locale);
       if (p === '/recovery') return sendFile(res, path.join(ROOT, 'server/recovery.html'), locale);
-      if (p === '/api/state') return json(res, 200, await getState(Number(url.searchParams.get('events')) || 25, locale));
+      if (p === '/api/state') return json(res, 200, await stateFor(url.searchParams, locale));
       if (p === '/api/tools') return json(res, 200, await listTools(locale));
       if (p === '/api/plugins') return json(res, 200, fs.readdirSync(path.join(ROOT, 'plugins')).filter((f) => f.endsWith('.js')).sort());
       for (const [prefix, dir] of STATIC) {
@@ -470,8 +584,11 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && p === '/api/call') {
       let body = '';
       for await (const chunk of req) { body += chunk; if (body.length > 50e6) throw localizedError(localized('Request is too large')); }
-      const { tool, args, actor } = JSON.parse(body || '{}');
-      try { return json(res, 200, { ok: true, result: await callTool(tool, args, callerOf(actor, req.headers.origin), locale) }); }
+      const { tool, args, actor, client } = JSON.parse(body || '{}');
+      const by = callerOf(actor, req.headers.origin);
+      // Hooks run beside an AI. They get its seat if it has one, but never a seat of their own
+      const seat = by === 'user' ? null : client?.hook ? seats.bySession(client) || seats.find(by) : seats.caller(by, clientOf(client));
+      try { return json(res, 200, { ok: true, result: await callTool(tool, args, seat?.actor || by, locale, seat) }); }
       catch (err) { return json(res, 200, { ok: false, ...errorFields(err), error: errorIn(err, locale) }); }
     }
     res.writeHead(405); res.end();
@@ -487,7 +604,7 @@ server.on('upgrade', (req, socket, head) => {
 });
 wss.on('connection', (ws) => {
   browsers.add(ws);
-  ws.send(JSON.stringify({ type: 'hello', ui, maps: mapsList, config: { agents: config.agents, defaultAgent: config.defaultAgent }, core: { status: coreStatus, error: coreError }, events: events.slice(-100), restartNeeded, ptyAvailable: pty.available, runningAgents: pty.running(), version: VERSION, platform: process.platform, osBuild: Number(os.release().split('.')[2]) || 0 }));
+  ws.send(JSON.stringify({ type: 'hello', ui, maps: mapsList, config: { agents: config.agents, defaultAgent: config.defaultAgent }, core: { status: coreStatus, error: coreError }, events: events.slice(-100), restartNeeded, ptyAvailable: pty.available, runningAgents: pty.running(), seats: seats.list(), ...lockState, version: VERSION, platform: process.platform, osBuild: Number(os.release().split('.')[2]) || 0 }));
   log('browser_connected', { count: browsers.size });
   ws.on('close', () => { browsers.delete(ws); });
   ws.on('message', async (raw) => {
@@ -511,24 +628,34 @@ wss.on('connection', (ws) => {
       const e = { at: new Date().toISOString(), message: String(m.message).slice(0, 500), stack: String(m.stack || '').slice(0, 1500) };
       clientErrors.push(e); if (clientErrors.length > 20) clientErrors.shift();
       log('client_error', e, 'browser');
+    } else if (m.type === 'seat') {
+      const s = seats.get(m.id);
+      if (m.op === 'open' && config.agents?.[m.kind]) { const x = seats.open(m.kind, { map: mapsList.includes(m.map) ? m.map : null }); tellSeats(); setUI({ agent: x.id }); }
+      else if (m.op === 'close') closeSeat(m.id);
+      else if (m.op === 'map' && s) seats.assign(s, mapsList.includes(m.map) ? m.map : null);
+      log('seat', { op: m.op, id: m.id, kind: m.kind, map: m.map }, 'user');
     } else if (m.type === 'pty') {
       try {
         if (m.op === 'start') {
           const existing = pty.running().includes(m.agent);
           if (existing) ws.send(JSON.stringify({ type: 'pty', op: 'replay', agent: m.agent, data: pty.buffer(m.agent) }));
-          else pty.start(m.agent, m.cols, m.rows, localize(m.locale));
+          else {
+            const seat = seats.get(m.agent);
+            if (!seat || seat.external) return;
+            pty.start(m.agent, seat.kind, m.cols, m.rows, localize(m.locale));
+            seats.ended(m.agent, false);
+          }
+          seats.resized(m.agent);
           pty.resize(m.agent, m.cols, m.rows);
-        } else if (m.op === 'input') pty.input(m.agent, m.data);
-        else if (m.op === 'resize') pty.resize(m.agent, m.cols, m.rows);
-        else if (m.op === 'kill') pty.kill(m.agent);
+        } else if (m.op === 'input') { seats.typed(m.agent, String(m.data)); pty.input(m.agent, m.data); }
+        else if (m.op === 'resize') { seats.resized(m.agent); pty.resize(m.agent, m.cols, m.rows); }
+        else if (m.op === 'kill') { pty.kill(m.agent); seats.ended(m.agent, true); }
       } catch (err) { ws.send(JSON.stringify({ type: 'pty', op: 'data', agent: m.agent, data: `\r\n\x1b[31m${err.message}\x1b[0m\r\n` })); }
     }
   });
 });
 
 // ---------- Watching files: apply program changes automatically ----------
-const debounced = new Map();
-function debounce(key, ms, fn) { clearTimeout(debounced.get(key)); debounced.set(key, setTimeout(fn, ms)); }
 const changedFiles = new Set();
 // Windows can report a change even if the contents are the same, for example after cloud storage syncs or an attribute
 // changes.
