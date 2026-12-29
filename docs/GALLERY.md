@@ -1,6 +1,6 @@
 # Gallery
 
-Eleven videos and twenty pictures of AI Mind Map Jam. All pictures and videos except the last video show the real app (version 0.1.1) with Claude Code as the AI. The maps, names, and notes are invented. In the videos, the time spent waiting for the AI is shortened.
+Eleven videos and twenty pictures of AI Mind Map Jam. All pictures and videos show the real app (version 0.1.1, and 0.1.2 in the last video) with Claude Code as the AI. The maps, names, and notes are invented. In the videos, the time spent waiting for the AI is shortened.
 
 The videos play here as animated pictures. To pause them or see them larger, open the [gallery on the guide site](https://aimjam.github.io/ai-mind-map-jam/gallery.html).
 
@@ -70,9 +70,9 @@ Tab adds a child and Enter adds a sibling. Undo and redo cover every step.
 
 ## A video made inside a map
 
-Its scenes are nodes, and tags choose their look. Claude Code wrote the program that draws them inside a node. That program is not part of the app yet.
+The scenes are nodes. Add a node, change a tag, or rewrite a line, and the video changes at once. Claude Code wrote the program that draws it, which is not part of the app yet.
 
-![An animation shows a node on the left and the scene it becomes on the right. Tags change the scene, and the AI writes the code for a new effect](gallery/video-in-a-map.gif)
+![A node of a map plays a video. A node is added, a tag is changed, and a line is rewritten beside it, and the video changes](gallery/video-in-a-map.gif)
 
 ## Work with your AI
 
