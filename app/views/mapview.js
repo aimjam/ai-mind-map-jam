@@ -31,9 +31,9 @@ function mount(el) {
   famSvg = svgEl('svg', { class: 'edges family', width: 1, height: 1 }); // Below the lines: parent and siblings of the selected node
   canvas = h('div', { class: 'canvas' }, famSvg, svg);
   host.append(canvas);
-  // Handle Ctrl zoom before any scrollable area inside a node does.
-  host.addEventListener('wheel', (e) => { if (e.ctrlKey) { e.stopPropagation(); onWheel(e); } }, { capture: true, passive: false });
-  host.addEventListener('wheel', (e) => { if (!e.ctrlKey) onWheel(e); }, { passive: false });
+  // Zoom takes priority over scrollable node contents, even when dragging across a node.
+  host.addEventListener('wheel', (e) => { if (e.ctrlKey || backgroundPress) { e.stopPropagation(); onWheel(e); } }, { capture: true, passive: false });
+  host.addEventListener('wheel', (e) => { if (!e.ctrlKey && !backgroundPress) onWheel(e); }, { passive: false });
   host.addEventListener('pointerdown', onPointerDown);
   // Prevent the browser's own actions: middle-button autoscroll, text selection, and drag and drop
   host.addEventListener('mousedown', (e) => {
@@ -46,11 +46,13 @@ function mount(el) {
   host.addEventListener('dragstart', (e) => { if (!nativeTarget(e.target)) e.preventDefault(); });
   host.addEventListener('dblclick', (e) => { const n = e.target.closest('.node'); if (n && !isGroupId(n.dataset.id) && !e.target.closest('.nacts, .nctl, .icons, .tags, .tags-peek, .cmark, .mark, .npin, .nimg')) beginEdit(n.dataset.id); });
   host.addEventListener('contextmenu', (e) => {
-    if (suppressMenu) { suppressMenu = false; e.preventDefault(); return; } // Just after a selection by right-button drag
+    // Some browsers request the menu on press, others on release.
+    if (backgroundPress?.right) { backgroundPress.earlyMenu = true; e.preventDefault(); return; }
+    if (suppressMenu) { suppressMenu = false; e.preventDefault(); return; }
     const n = e.target.closest('.node');
     if (n && isGroupId(n.dataset.id)) { e.preventDefault(); const v = pos.get(n.dataset.id); if (v) showMenu(e.clientX, e.clientY, groupMenuItems(v)); }
     else if (n) nodeMenu(e, n.dataset.id);
-    else { e.preventDefault(); showMenu(e.clientX, e.clientY, [{ label: localized('Fit the map'), run: fit }, ...(IS_VIEW ? [] : [{ label: localized('Add child to the root'), run: () => { select([S.doc.root.id]); addChild(); } }]), '-', panelMenuItem(e)]); }
+    else { e.preventDefault(); backgroundMenu(e); }
   });
   makeBars();
   // The map frame never scrolls (overflow: hidden). Browsers still scroll it to reveal an element, for example when
@@ -1228,7 +1230,8 @@ function onWheel(e) {
   e.preventDefault();
   if (auto) { stopAutoScroll(); return; } // Turning the wheel ends autoscroll
   const horizontal = e.shiftKey || !!e.target.closest?.('.mscroll.h.bottom');
-  setViewport(clampViewport(wheelViewport(e, host, vp(), MAP_MIN_ZOOM, MAP_MAX_ZOOM, horizontal)));
+  setViewport(clampViewport(wheelViewport(e, host, vp(), MAP_MIN_ZOOM, MAP_MAX_ZOOM, horizontal, e.ctrlKey || !!backgroundPress)));
+  backgroundPress?.zoom(e);
 }
 
 export function scrollMapVertically(e) {
@@ -1302,7 +1305,71 @@ function stopAutoScroll() {
 }
 
 // ---------- Mouse: pan, select, and drag to another parent ----------
+function backgroundMenu(e) {
+  showMenu(e.clientX, e.clientY, [{ label: localized('Fit the map'), run: fit }, ...(IS_VIEW ? [] : [{ label: localized('Add child to the root'), run: () => { select([S.doc.root.id]); addChild(); } }]), '-', panelMenuItem(e)]);
+}
+
+let backgroundPress = null, suppressMenu = false;
+
+// Keep the hint outside the scaled canvas. Flip it at the edges so it never covers the pointer.
+function wheelHint() {
+  const icon = svgEl('svg', { width: 34, height: 30, viewBox: '0 0 34 30', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.7, 'stroke-linecap': 'round' });
+  icon.append(svgEl('rect', { x: 1.5, y: 2, width: 17, height: 26, rx: 8.5 }),
+    svgEl('path', { d: 'M10 2v4 M10 13v2 M2 15h16' }),
+    svgEl('rect', { class: 'wheel', x: 7.5, y: 5, width: 5, height: 8, rx: 2.5, stroke: 'none' }),
+    svgEl('path', { class: 'signs', d: 'M24 5h8 M28 1v8 M24 26h8 M28 12v10 M25 15l3-3 3 3 M25 19l3 3 3-3' }));
+  const el = h('div', { class: 'map-wheel-hint', 'aria-hidden': 'true' }, icon);
+  host.append(el);
+  const bounds = host.getBoundingClientRect();
+  const place = (ev) => {
+    const x = ev.clientX - bounds.left, y = ev.clientY - bounds.top;
+    el.style.left = x + 'px'; el.style.top = y + 'px';
+    // Allow enough room for either the mouse icon or the percentage.
+    const dx = x + 84 > bounds.width ? 'calc(-100% - 16px)' : '16px';
+    const dy = y + 56 > bounds.height ? 'calc(-100% - 14px)' : '14px';
+    el.style.transform = `translate(${dx}, ${dy})`;
+  };
+  return { el, place };
+}
+
+function followBackground(e, mode, move, end, onZoom) {
+  const mouse = e.pointerType === 'mouse' && !e.target.closest('.node');
+  const hint = mouse ? wheelHint() : null;
+  const right = e.button === 2;
+  let zoomed = false;
+  if (mouse) {
+    host.setPointerCapture(e.pointerId);
+    hint.place(e);
+    backgroundPress = { right, zoom(ev) {
+      zoomed = true;
+      hint.el.classList.add('zoom');
+      hint.el.textContent = Math.round(vp().zoom * 1000) / 10 + '%';
+      hint.place(ev);
+      onZoom?.(ev);
+    } };
+  }
+  host.classList.add(mode);
+  followPointer(e, (ev) => {
+    if (hint) hint.place(ev);
+    move(ev);
+  }, (up) => {
+    host.classList.remove(mode);
+    const earlyMenu = backgroundPress?.earlyMenu;
+    if (mouse) {
+      backgroundPress = null;
+      hint.el.remove();
+      if (host.hasPointerCapture(e.pointerId)) host.releasePointerCapture(e.pointerId);
+    }
+    const dragged = end(up, zoomed);
+    if (right) {
+      suppressMenu = !!up && !earlyMenu && (dragged || zoomed);
+      if (earlyMenu && up && !dragged && !zoomed) backgroundMenu(up);
+    }
+  });
+}
+
 function onPointerDown(e) {
+  suppressMenu = false;
   // Pressing the map moves keyboard input to it. mousedown is prevented, so focus must be moved here, or input would
   // stay
   // in the AI panel (terminal) used just before. Not during text editing or in input fields.
@@ -1316,7 +1383,7 @@ function onPointerDown(e) {
   }
   // Drag the background with the right button: select an area. Releasing without a drag opens the usual menu.
   if (e.button === 2 && !editing && !e.target.closest('.node, .nacts, .nctl, a, .canvas-edit') && !e.target.closest?.('.edges text, .edges .rel-hit, .edges .rel-plate')) {
-    rubberBand(e, (moved) => { suppressMenu = moved; });
+    rubberBand(e);
     return;
   }
   if (e.button !== 0) return;
@@ -1329,10 +1396,17 @@ function onPointerDown(e) {
   const sx = e.clientX, sy = e.clientY;
   if (!nodeDom && (e.shiftKey || e.ctrlKey || e.metaKey)) { rubberBand(e); return; } // Shift and drag the background: select an area
   if (!nodeDom) { // Background: drag to pan, click to clear the selection
-    const v0 = { ...vp() };
-    let moved = false;
-    const move = (ev) => { if (Math.abs(ev.clientX - sx) + Math.abs(ev.clientY - sy) > 3) moved = true; if (moved) { host.classList.add('panning'); setViewport(clampViewport({ zoom: v0.zoom, x: v0.x + ev.clientX - sx, y: v0.y + ev.clientY - sy })); } };
-    followPointer(e, move, (up) => { host.classList.remove('panning'); if (!moved && up) select(grp ? pos.get(grp.dataset.id)?.group.ids || [] : []); });
+    let moved = false, x = sx, y = sy;
+    followBackground(e, 'panning', (ev) => {
+      if (!moved && Math.abs(ev.clientX - sx) + Math.abs(ev.clientY - sy) <= 3) return;
+      moved = true;
+      const v = vp();
+      setViewport(clampViewport({ zoom: v.zoom, x: v.x + ev.clientX - x, y: v.y + ev.clientY - y }));
+      x = ev.clientX; y = ev.clientY;
+    }, (up, zoomed) => {
+      if (!moved && !zoomed && up) select(grp ? pos.get(grp.dataset.id)?.group.ids || [] : []);
+      return moved;
+    });
     return;
   }
   const id = nodeDom.dataset.id;
@@ -1426,34 +1500,40 @@ function moveOps(ids, targetId, zone) {
  * Area selection: drag the background with Shift to select the nodes it touches.
  * With Ctrl (⌘ on Mac), add them to the selection. A click without a drag does nothing.
  */
-let suppressMenu = false; // Suppresses the context menu right after an area selection with the right button
-function rubberBand(e, onEnd) {
+function rubberBand(e) {
   const sx = e.clientX, sy = e.clientY, add = e.ctrlKey || e.metaKey;
   const base = add ? [...(S.ui.selection || [])] : [];
-  // The view does not move during the drag, so read node positions once at the start
-  const rects = [...pos.values()].filter((v) => !v.dim && !v.group).map((v) => ({ v, r: v.el.getBoundingClientRect() }));
+  // Anchor the first corner to the map. Compare in map coordinates so zooming never leaves stale screen rectangles.
+  const bounds = host.getBoundingClientRect(), start = vp();
+  const ax = (sx - bounds.left - start.x) / start.zoom, ay = (sy - bounds.top - start.y) / start.zoom;
+  const nodes = [...pos.values()].filter((v) => !v.dim && !v.group);
   const box = h('div', { class: 'rubber' });
   let hits = [], moved = false, raf = 0, last = null;
   const update = () => {
     raf = 0;
-    const x1 = Math.min(sx, last.clientX), x2 = Math.max(sx, last.clientX), y1 = Math.min(sy, last.clientY), y2 = Math.max(sy, last.clientY);
-    Object.assign(box.style, { left: x1 + 'px', top: y1 + 'px', width: x2 - x1 + 'px', height: y2 - y1 + 'px' });
-    hits = rects.filter(({ r }) => r.right > x1 && r.left < x2 && r.bottom > y1 && r.top < y2).map(({ v }) => v);
-    for (const { v } of rects) v.el.classList.toggle('rubber-hit', hits.includes(v));
+    const { x, y, zoom } = vp(), left = bounds.left + x, top = bounds.top + y;
+    const bx = (last.clientX - left) / zoom, by = (last.clientY - top) / zoom;
+    const x1 = Math.min(ax, bx), x2 = Math.max(ax, bx), y1 = Math.min(ay, by), y2 = Math.max(ay, by);
+    Object.assign(box.style, { left: left + x1 * zoom + 'px', top: top + y1 * zoom + 'px', width: (x2 - x1) * zoom + 'px', height: (y2 - y1) * zoom + 'px' });
+    hits = nodes.filter((v) => {
+      const hit = v.x + v.w > x1 && v.x < x2 && v.y + v.h > y1 && v.y < y2;
+      v.el.classList.toggle('rubber-hit', hit);
+      return hit;
+    });
   };
   const move = (ev) => {
     if (!moved && Math.abs(ev.clientX - sx) + Math.abs(ev.clientY - sy) < 4) return;
-    if (!moved) { moved = true; document.body.append(box); host.classList.add('selecting'); }
+    if (!moved) { moved = true; document.body.append(box); }
     last = ev;
     if (!raf) raf = requestAnimationFrame(update);
   };
-  followPointer(e, move, (up) => {
+  followBackground(e, 'selecting', move, (up) => {
     if (raf) { cancelAnimationFrame(raf); if (last) update(); }
-    box.remove(); host.classList.remove('selecting');
-    for (const { v } of rects) v.el.classList.remove('rubber-hit');
+    box.remove();
+    for (const v of hits) v.el.classList.remove('rubber-hit');
     if (moved && up) select([...new Set([...base, ...hits.map((v) => v.node.id)])]);
-    onEnd?.(moved);
-  });
+    return moved;
+  }, (ev) => { if (moved) move(ev); });
 }
 
 /** Groups (temporary nodes) cannot be selected, so use the first node inside. null if it is collapsed and has none */

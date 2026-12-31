@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.2
+
+- Zoom while you hold a mouse button: press the left or right button on the background of the map and scroll. The map zooms around the pointer, and a hint beside the pointer shows the wheel and then the zoom level. The pointer also shows at once whether a drag moves the map (left button) or selects an area (right button), and an area selection can go on while you zoom.
+- The screen no longer reloads by itself about once an hour when the app is in a cloud storage folder. The app now reloads for `config.json` only when its contents change.
+- The Import from GitHub window no longer stays empty when the extension was updated while the app was running.
+
 ## 0.2.1
 
 - Read descriptions of shared maps and skills in Import from GitHub. Preview a map’s main branches and sample entries before choosing it.

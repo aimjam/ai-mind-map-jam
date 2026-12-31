@@ -14,9 +14,9 @@ export function zoomViewportAt({ x, y, zoom }, nextZoom, mx, my) {
 }
 
 // Shares the wheel distance and the zoom around the pointer between the map and the overview.
-export function wheelViewport(e, surface, viewport, minZoom, maxZoom, horizontal = e.shiftKey) {
+export function wheelViewport(e, surface, viewport, minZoom, maxZoom, horizontal = e.shiftKey, zooming = e.ctrlKey) {
   const { x, y, zoom } = viewport;
-  if (!e.ctrlKey) {
+  if (!zooming) {
     const { dx, dy } = wheelScroll(e, surface, horizontal);
     return { x: x - dx, y: y - dy, zoom };
   }

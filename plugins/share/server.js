@@ -6,8 +6,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { textFor, localizedError } from '../../shared/t.js';
-import { cleanMap, findShared, findSigns, LIMIT, mapPreview, parseAddress, plainText, ready, safeFileName, skillSummary, titleText } from './logic.js';
 import { judge } from './judge.js';
+
+// The core reloads server.js in the same process. Version its helper too, so an update
+// cannot pair the new server with a cached copy of logic.js that lacks its exports.
+const logicFile = new URL('./logic.js', import.meta.url);
+const { cleanMap, findShared, findSigns, LIMIT, mapPreview, parseAddress, plainText, ready, safeFileName, skillSummary, titleText } =
+  await import(logicFile.href + '?v=' + fs.statSync(logicFile).mtimeMs);
 
 const { t } = textFor(import.meta.url);
 const HOSTS = new Set(['api.github.com', 'raw.githubusercontent.com']);

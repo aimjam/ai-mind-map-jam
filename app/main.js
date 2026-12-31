@@ -158,7 +158,7 @@ function toolbarZoomControl() {
     },
   });
   const control = h('label', { class: 'map-zoom',
-    title: localized('Hold Ctrl and scroll over the map to zoom.\nIn this field, use ↑, ↓ or scroll to change zoom by a factor of {factor}.\nEnter a number between {min}% and {max}% and press Enter.', { factor: ZOOM_FACTOR, min, max }),
+    title: localized('Hold Ctrl and scroll over the map to zoom.\nOn the background, you can also hold either mouse button and scroll.\nIn this field, use ↑, ↓ or scroll to change zoom by a factor of {factor}.\nEnter a number between {min}% and {max}% and press Enter.', { factor: ZOOM_FACTOR, min, max }),
   }, localized('Zoom'), input, '%');
   control.addEventListener('wheel', (e) => {
     if (!e.deltaY) return;

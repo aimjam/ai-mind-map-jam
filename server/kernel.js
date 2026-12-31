@@ -693,7 +693,14 @@ watch('server', (f) => toolChanged(f, () => {
   else if (f.endsWith('.js') && !['server/mcp.js', 'server/cli.js', 'server/client.js'].includes(f)) { restartNeeded = true; broadcast({ type: 'restart_needed' }); }
 }));
 watch('maps', () => scheduleCommit('data'));
-fs.watchFile(path.join(ROOT, 'config.json'), { interval: 1000 }, () => { config = readJSON(path.join(ROOT, 'config.json'), config); scheduleCommit('tool'); broadcast({ type: 'reload' }); });
+// watchFile also reports changes of attributes only. In a cloud storage folder, merely reading the file can cause one
+let configSig = sigOf('config.json');
+fs.watchFile(path.join(ROOT, 'config.json'), { interval: 1000 }, () => {
+  const sig = sigOf('config.json');
+  if (sig === configSig) return; // Same contents
+  configSig = sig;
+  config = readJSON(path.join(ROOT, 'config.json'), config); scheduleCommit('tool'); broadcast({ type: 'reload' });
+});
 
 // ---------- Start and shutdown ----------
 let stopping = false;

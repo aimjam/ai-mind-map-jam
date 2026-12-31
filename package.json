@@ -1,6 +1,6 @@
 {
   "name": "mindmap",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Local mind map that you and AI agents (Claude Code, Codex, Antigravity) edit together",
   "type": "module",
   "private": true,

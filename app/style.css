@@ -138,7 +138,7 @@ html.win-ai #ai { flex: 1; width: auto; }
 /* Area selection (Shift and drag the background) */
 .rubber { position: fixed; z-index: 40; border: 1.5px dashed var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); border-radius: 3px; pointer-events: none; }
 .node.rubber-hit { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent); }
-.view-map.selecting { cursor: crosshair; user-select: none; }
+.view-map.selecting, .view-map.selecting * { cursor: crosshair !important; user-select: none; }
 body.resizing { user-select: none; cursor: col-resize; }
 body.resizing #ai, body.resizing #stage { pointer-events: none; }
 
@@ -147,8 +147,17 @@ body.resizing #ai, body.resizing #stage { pointer-events: none; }
 .view.on { display: block; }
 /* The display settings bgColor, dotColor, and dots change the background and dots */
 .view-map, .mem-mm { background: var(--map-bg, var(--theme-map-bg)); background-image: radial-gradient(var(--map-dot, var(--theme-map-dot)) 1px, transparent 1px); background-size: 22px 22px; }
-.view-map { overflow: hidden; cursor: default; touch-action: none; }
-.view-map.panning { cursor: grabbing; }
+.view-map { overflow: hidden; cursor: grab; touch-action: none; }
+.view-map.panning, .view-map.panning * { cursor: grabbing !important; }
+.map-wheel-hint {
+  position: absolute; z-index: 50; pointer-events: none; user-select: none;
+  display: grid; place-items: center; width: 46px; height: 38px; box-sizing: border-box;
+  border: 1px solid var(--line-strong); border-radius: 11px; background: var(--panel);
+  color: var(--text-strong); box-shadow: 0 2px 6px color-mix(in srgb, var(--text) 16%, transparent);
+}
+.map-wheel-hint .wheel { fill: var(--accent); }
+.map-wheel-hint .signs { stroke: var(--accent-strong); }
+.map-wheel-hint.zoom { width: 66px; height: 28px; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .view-map.autoscrolling, .view-map.autoscrolling * { cursor: var(--as-cursor, all-scroll) !important; }
 /* Combination of filter conditions: all (AND) or any (OR) */
 .cond-bar { display: flex; flex-direction: column; justify-content: center; gap: 4px; box-sizing: border-box; height: 88px; margin: 10px 0 4px; padding: 0 6px; border: 1px solid var(--accent-soft); border-radius: 6px; background: var(--accent-bg); overflow: hidden; }
