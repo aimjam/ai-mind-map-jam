@@ -41,7 +41,21 @@ Maps are saved on your computer. When you ask an AI for help, the content it nee
 </tr>
 </table>
 
-**[See the gallery: 14 videos and 22 pictures](https://github.com/aimjam/ai-mind-map-jam/blob/main/docs/GALLERY.md)** of undoing the AI’s edits, table and outline views, Gantt charts, formulas, themes, and more.
+**[See the gallery: 15 videos and 22 pictures](https://github.com/aimjam/ai-mind-map-jam/blob/main/docs/GALLERY.md)** of undoing the AI’s edits, table and outline views, Gantt charts, formulas, themes, and more.
+
+## Any AI can become your AI
+
+<img src="https://github.com/aimjam/ai-mind-map-jam/raw/main/docs/gallery/personal-map.gif" alt="Claude notes small things in the personal map: a missing cable, missing screws, and solder that ran out. They move below one insight about missing supplies. Codex is then asked about a drop-off service, and its answer follows what the user values">
+
+The more an AI knows about you, the less you have to explain, and the better its advice can fit you. Your **personal map** is where your AIs build up that knowledge. It belongs to you, and every AI you connect to the app can use it.
+
+- **It starts by itself.** Work with your AI as usual. When it learns something worth keeping, such as your background, what matters to you, or a decision, it makes the map and tells you.
+- **Small things add up.** Your AIs also note things that seem minor: a part was missing, you chose the shorter version again. One such note says little. When several fit together, an AI turns them into one insight and keeps the notes below it as its originals.
+- **It can keep growing.** The top of the map holds what matters most now, and details go deeper. An AI starts with the top and gets or looks up the details that fit the task at hand. However many small notes there are, they don’t make the start any longer.
+- **It isn’t an AI’s private memory or a shared document.** An AI’s own memory usually stays with that AI, and a document says the same to everyone. This map is about you, and it stays when you start a new conversation or switch from Claude to Codex.
+- **You have the last word.** It’s an ordinary map. Read it, correct it, or undo what an AI wrote. Your own words are kept as you said them, and observations are marked, so that AIs don’t mistake them for facts. To stop it, delete the map or turn off the Personal map extension.
+
+**What to expect.** An AI can overlook something or note it wrongly, so have a look at the map now and then. We tried the question in the video with Claude and Codex on an invented map. With the personal map, eight of nine answers followed what the user values. Without it, all nine suggested a limited drop-off service. That is one example, not a benchmark. The map is a file on your computer, and what an AI reads from it goes to that AI’s provider, like the rest of your conversation.
 
 ## Who it is for
 

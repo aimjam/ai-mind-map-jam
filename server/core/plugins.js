@@ -314,6 +314,7 @@ const hashOf = (s) => { let h = 2166136261; const t = typeof s === 'string' ? s 
 /**
  * Lines added to the state attached for AI agents { head: [], tail: [] }. session is the AI session ID. Without it,
  * everything is sent every time. everyAI: only the lines for AIs to which no state is attached (server/mcp.js).
+ * about: the message of the user and the texts of the selected nodes, for plugins that look for what is close to them. It is not kept.
  */
 export function pluginContext(doc, ctx = {}) {
   const on = onIds(doc), head = [], tail = [];

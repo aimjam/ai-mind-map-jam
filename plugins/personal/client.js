@@ -18,6 +18,22 @@ export default function (api) {
   const here = () => isHome(S.doc);
   const stop = (e) => e.stopPropagation();
 
+  // ---------- Number of originals, in place of the ordinary chip ----------
+  api.hideTags({ id: 'personal-source', match: (k) => k === BASIS_TAG.source && here() }); // ui-rule-ok: T2 Shows a button that opens the originals in place of the ordinary chip
+  api.decorate({
+    id: 'personal-source', where: 'chips',
+    match: (n) => here() && sourcesOf(n).length > 0,
+    key: (n) => sourcesOf(n).join('\n'),
+    render: (n) => {
+      const list = sourcesOf(n);
+      const open = api.viewOnly ? { title: list.join('\n') } : { role: 'button', title: [...list, t('Click to open the originals')].join('\n'), onpointerdown: stop, onmousedown: stop, ondblclick: stop, onclick: (e) => { e.stopPropagation(); openOriginals(e.currentTarget, n); } };
+      return h('span', { class: 'tag valued pm-basis', 'data-key': BASIS_TAG.source, ...open }, '🔗 ', tn('{count} originals', list.length));
+    },
+  });
+  document.head.append(h('style', { id: 'personal-style' }, '.pm-basis { cursor: pointer; } .pm-src { max-width: 380px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }'));
+  const cleanup = () => document.getElementById('personal-style')?.remove();
+  if (api.viewOnly) return cleanup; // View-only windows show the chip, but nothing that opens another map, asks the AI, or changes settings
+
   // ---------- 💬 Ask the AI ----------
   const NOTE = t('What happens: AI reads the originals and changes only the personal map. You can undo it with Ctrl+Z. What does not happen: your other maps do not change. This uses some of your AI plan.');
   const RULES = [
@@ -58,13 +74,6 @@ export default function (api) {
       return () => {};
     }, { free: true });
   }
-  api.hideTags({ id: 'personal-source', match: (k) => k === BASIS_TAG.source && here() }); // ui-rule-ok: T2 Shows a button that opens the originals in place of the ordinary chip
-  api.decorate({
-    id: 'personal-source', where: 'chips',
-    match: (n) => here() && sourcesOf(n).length > 0,
-    key: (n) => sourcesOf(n).join('\n'),
-    render: (n) => { const list = sourcesOf(n); return h('span', { class: 'tag valued pm-basis', role: 'button', 'data-key': BASIS_TAG.source, title: [...list, t('Click to open the originals')].join('\n'), onpointerdown: stop, onmousedown: stop, ondblclick: stop, onclick: (e) => { e.stopPropagation(); openOriginals(e.currentTarget, n); } }, '🔗 ', tn('{count} originals', list.length)); },
-  });
 
   // ---------- Which map it is ----------
   api.settingsPanel({
@@ -74,7 +83,7 @@ export default function (api) {
         const name = (await api.callTool('where')).map, mine = name === S.ui.map;
         const use = async () => { if (name) await act('plugin_set', { map: name, id: 'personal', settings: { home: null } }); await save({ home: true }); close(); };
         box.replaceChildren(...[
-          h('p', {}, mine ? t('This map is the personal map.') : name ? t('The personal map is “{map}”.', { map: name }) : t('There is no personal map yet.')),
+          h('p', {}, mine ? t('This map is the personal map.') : name ? t('The personal map is “{map}”.', { map: name }) : t('There is no personal map yet. AIs make one on their own when they learn something worth keeping.')),
           h('p', { class: 'muted' }, t('Every AI gets the first levels of the personal map at the start of its work, in all maps where this extension is on. AIs add to it and rearrange it.')),
           h('div', { class: 'btns' }, ...[
             name && !mine ? h('button', { onclick: () => { close(); act('open_map', { name }); } }, t('Open it')) : null,
@@ -88,6 +97,5 @@ export default function (api) {
     },
   });
 
-  document.head.append(h('style', { id: 'personal-style' }, '.pm-basis { cursor: pointer; } .pm-src { max-width: 380px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }'));
-  return () => document.getElementById('personal-style')?.remove();
+  return cleanup;
 }

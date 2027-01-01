@@ -220,8 +220,8 @@ const extraTools = [
   },
   {
     name: 'plugin_context', description: localized('Read extension context for AI, including map-linked instructions and other relevant material.'),
-    params: { map: S, session: S, reset: B, format: S, everyAI: B },
-    run: (a, actor, locale) => { const name = safeName(a.map); return pluginContext(load(name).doc, { map: name, session: a.session || '', reset: !!a.reset, everyAI: !!a.everyAI, format: a.format || '', actor, locale }); },
+    params: { map: S, session: S, reset: B, format: S, everyAI: B, about: S },
+    run: (a, actor, locale) => { const name = safeName(a.map); return pluginContext(load(name).doc, { map: name, session: a.session || '', reset: !!a.reset, everyAI: !!a.everyAI, format: a.format || '', about: a.about || '', actor, locale }); },
   },
   {
     name: 'plugin_call', description: localized('Invoke a tool provided by the named extension. Pass plugin, tool, and args.'),

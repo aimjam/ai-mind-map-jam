@@ -1,12 +1,15 @@
 // Personal map, pure part (no files, no clock): which map it is, which part belongs to a map, text for the AI, findings,
 // search, and copies.
 // The personal map is an ordinary map (setting home of this plugin), changed with the ordinary tools by AIs and the user.
-// The AI decides its contents and structure. The program only reads three tags on its nodes:
+// The AI decides its contents and structure. The program only reads four tags on its nodes:
 //   BASIS_TAG.source = originals, one per line: "<map>#<node ID>" (the end of an ID is enough) or "file:<path>"
 //   BASIS_TAG.said   = words of the user
 //   BASIS_TAG.seen   = on a main branch: until when the AI looked through a map for new topics, one per line: "<map>#<date>"
+//   NOTICED_TAG      = an observation of an AI: small, not a fact. Any number may pile up, because the overview leaves them
+//                      out. The program shows which are alike, the AI combines them into a statement (with them as its
+//                      originals), and the ones close to the work at hand reach the AI (related)
 // When a statement was last checked follows from the history of its node, so nothing else has to be stored.
-import { BASIS_TAG } from '../../shared/reserved.js';
+import { BASIS_TAG, NOTICED_TAG } from '../../shared/reserved.js';
 
 const SRC = BASIS_TAG.source, SAID = BASIS_TAG.said, SEEN = BASIS_TAG.seen;
 export const isHome = (doc) => doc?.plugins?.personal?.settings?.home === true;
@@ -16,6 +19,7 @@ export const countNodes = (node) => { let n = 0; walk(node, () => { n++; }); ret
 const attrsOf = (n) => n.meta?.attrs || {};
 const textOf = (v) => (v === undefined || v === null || v === true ? '' : [].concat(v).join('\n'));
 export const sourcesOf = (n) => textOf(attrsOf(n)[SRC]).split('\n').map((x) => x.trim()).filter(Boolean);
+export const isNoticed = (n) => attrsOf(n)[NOTICED_TAG] !== undefined;
 export const saidOf = (n) => textOf(attrsOf(n)[SAID]).trim();
 /** IDs in the overview are short. At least six characters from the end identify a node */
 export const shortId = (id) => id.slice(-6);
@@ -38,8 +42,8 @@ export const checkedAt = (n) => dateWhere(n, (c) => ['create', 'text', 'note', '
 const confirmedAt = (n) => (n.meta?.system?.history || []).filter((x) => String(x.change).split('+').some(setsSource)).pop()?.at || '';
 
 // ---------- Which part belongs to a map, and its text for the AI ----------
-/** mapOf(source) → name of the map of an original, or '' if it is unknown */
-export function mapsOf(node, mapOf) { const out = new Set(sourcesOf(node).map(mapOf)); walk(node, (n) => { for (const s of sourcesOf(n)) out.add(mapOf(s)); }); return out; }
+/** mapOf(source) → name of the map of an original, '' if it is unknown, or null for the personal map itself, which says nothing about the map */
+export function mapsOf(node, mapOf) { const out = new Set(sourcesOf(node).map(mapOf)); walk(node, (n) => { for (const s of sourcesOf(n)) out.add(mapOf(s)); }); out.delete(null); return out; }
 /** Main branches about this map first, then those about no map in particular. others = about other maps */
 export function branchesFor(root, map, mapOf) {
   const own = [], general = [], others = [];
@@ -51,10 +55,11 @@ export function branchesFor(root, map, mapOf) {
  * The first levels, which every AI gets at the start of its work, within the budget (characters): all main branches, then
  * the level below, then the third level while there is room, one main branch after the other. In each step, every parent
  * in turn shows one more line, and (+n) says how many it does not show. Lines of the third level have no ID, because
- * reading their parent shows them. leftOut = lines of the first two levels that did not fit.
+ * reading their parent shows them. leftOut = lines of the first two levels that did not fit. Observations are not in it.
  */
-export function overview(branches, budget) {
-  const shown = new Map(), line = (n, d) => '  '.repeat(d) + '- ' + cut(n.text, 120) + (d < 2 ? ' {' + shortId(n.id) + '}' : ''), kids = (n) => n.children || [];
+export function overview(all, budget) {
+  const branches = all.filter((n) => !isNoticed(n));
+  const shown = new Map(), line = (n, d) => '  '.repeat(d) + '- ' + cut(n.text, 120) + (d < 2 ? ' {' + shortId(n.id) + '}' : ''), kids = (n) => (n.children || []).filter((c) => !isNoticed(c));
   let left = budget;
   const take = (n, d) => { const size = line(n, d).length + 1 + (kids(n).length ? 6 : 0); if (size > left) return false; left -= size; shown.set(n, 0); return true; };
   const fill = (parents, d) => { for (let more = true; more;) { more = false; for (const p of parents) { const c = kids(p)[shown.get(p)]; if (c && take(c, d)) { shown.set(p, shown.get(p) + 1); more = true; } } } };
@@ -97,6 +102,7 @@ const COMMON = 15; // A name in more records than this does not point to anythin
 export function findings(branches, { look, records }) {
   const changed = [], missing = [], newer = [], noSource = [];
   const check = (n, covered) => {
+    if (isNoticed(n)) { for (const c of n.children || []) check(c, true); return; } // What was seen on a day stays so
     const sources = sourcesOf(n), since = checkedAt(n), live = [];
     for (const s of sources) {
       const now = look(s);
@@ -169,6 +175,69 @@ export function rank(items, phrases) {
     }
     return [score, i];
   }).filter(([score]) => score > 0.5).sort((a, b) => b[0] - a[0]).map(([, i]) => i);
+}
+
+// ---------- Observations: which are alike, and which entries are close to the work at hand ----------
+const HIRAGANA = /^[\u3040-\u309f]+$/, COMMON_WORD = new Set('about also and any are ask but can could did does for from had has have her him his how its just let like make may more most much new not now off one our out over please said say see should some than that the their them then there these they this those too use very want was were what when where which who why will with would you your'.split(' '));
+/** What a text is about: the beginnings of its words, and pairs of characters where words are not separated (without grammar, which is in hiragana) */
+function topicsIn(s) {
+  const text = String(s ?? '').normalize('NFKC').toLowerCase(), out = new Set();
+  for (const w of text.match(/[\p{L}\p{N}]+/gu) || []) {
+    if (CJK.test(w)) { for (const p of pairs(w)) if (!HIRAGANA.test(p)) out.add(p); }
+    else if (w.length > 2 && !COMMON_WORD.has(w)) out.add(w.slice(0, 5));
+  }
+  return out;
+}
+/** Compares texts by what they are about. Rare topics count more. entries: [{ text }]. Returns (a, b) → 0 to 1 for two texts */
+function closeness(entries) {
+  const grams = new Map(), rare = new Map(), N = entries.length + 1;
+  const of = (s) => { if (!grams.has(s)) grams.set(s, topicsIn(s)); return grams.get(s); };
+  for (const e of entries) for (const g of of(e.text)) rare.set(g, (rare.get(g) || 0) + 1);
+  const weight = (g) => Math.log(1 + N / ((rare.get(g) || 0) + 1)) ** 2, size = new Map();
+  const sizeOf = (s) => { if (!size.has(s)) { let n = 0; for (const g of of(s)) n += weight(g); size.set(s, n || 1); } return size.get(s); };
+  return (a, b) => { let n = 0; const y = of(b); for (const g of of(a)) if (y.has(g)) n += weight(g); return n / Math.sqrt(sizeOf(a) * sizeOf(b)); };
+}
+const entryText = (n) => cut([n.text, n.note, saidOf(n)].filter(Boolean).join(' '), 400);
+const ALIKE = 0.14, NEAR = 0.15; // Found by trying invented entries in Japanese and English (test/unit/personal.test.mjs)
+const MANY = 300; // Only the newest observations are compared, so that it stays fast
+
+/**
+ * Observations that no statement has as its original yet: groups that are alike (at least one of them new), and the
+ * other new ones. New = since an AI last looked at them together (SEEN with the name of the personal map itself).
+ * isCited(id) → whether a statement already has it as its original. mark = the tag to set after looking, or null.
+ */
+export function observations(root, home, isCited) {
+  const list = [], mains = root.children || [], madeAt = (n) => n.meta?.system?.createdAt || '';
+  walk(root, (n, parent) => { if (isNoticed(n) && !isCited(n.id)) list.push({ id: n.id, text: n.text, under: parent === root ? '' : parent.text, at: madeAt(n), full: entryText(n) }); });
+  const marks = mains.flatMap((b) => linesOf(attrsOf(b)[SEEN]).filter((l) => mapName(l) === home).map((l) => l.slice(home.length + 1))), since = marks.sort().pop() || '';
+  list.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0)).splice(MANY);
+  const fresh = list.filter((x) => x.at > since);
+  if (!fresh.length) return { fresh: 0, alike: [], others: [], mark: null };
+  const close = closeness(list.map((x) => ({ text: x.full }))), left = new Set(list), alike = [];
+  for (const x of fresh) {
+    if (!left.has(x)) continue;
+    const group = [x]; left.delete(x);
+    for (let i = 0; i < group.length; i++) for (const y of [...left]) if (close(group[i].full, y.full) >= ALIKE) { group.push(y); left.delete(y); }
+    if (group.length > 1) alike.push(group); else left.add(x);
+  }
+  const at = mains.find((b) => linesOf(attrsOf(b)[SEEN]).some((l) => mapName(l) === home)) || mains.find((b) => !isNoticed(b)) || mains[0];
+  return {
+    fresh: fresh.length, alike: alike.sort((a, b) => b.length - a.length), others: fresh.filter((x) => left.has(x)),
+    mark: { id: at.id, value: [...linesOf(attrsOf(at)[SEEN]).filter((l) => mapName(l) !== home), home + '#' + fresh[0].at].join('\n') },
+  };
+}
+
+/** Entries of the personal map that are close to a text (the message of the user, the selected nodes), best first. shown = text the AI already gets */
+export function related(root, about, shown, max = 3) {
+  const text = String(about || '').replace(/<[^>]*>/g, ' ');
+  if ([...plain(text)].length < 4) return [];
+  const list = [], names = [...namesIn(text)];
+  walk(root, (n) => { if (!shown.includes(cut(n.text, 120))) list.push({ n, text: entryText(n) }); });
+  const parts = text.split(/[。\n！？!?]|\. /).map((x) => cut(x, 200)).filter((x) => [...plain(x)].length >= 4).slice(0, 12), close = closeness(list);
+  return list.map(({ n, text: full }) => {
+    const head = cut(n.text, 120), own = [...namesIn(full)], same = names.some((a) => own.some((b) => sameName(a, b)));
+    return { n, score: Math.max(0, ...parts.map((p) => Math.max(close(p, head), close(p, full)))) + (same ? NEAR : 0) };
+  }).filter((x) => x.score >= NEAR).sort((a, b) => b.score - a.score).slice(0, max).map((x) => x.n);
 }
 
 // ---------- Copies of the personal map in other maps ----------

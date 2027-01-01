@@ -61,3 +61,16 @@ export async function callTool(tool, args, actor, client) {
   if (!j.ok) throw new Error(j.error);
   return j.result;
 }
+
+/** What the AI is asked about: the message of the user, if known, and the selected nodes */
+export const aboutOf = (state, message = '') => [message, ...(state?.selection || []).slice(0, 8).map((n) => n.text)].filter(Boolean).join('\n').slice(0, 2000);
+
+/**
+ * Lines of plugins that every AI should have at the start (everyAI of api.context). Claude Code gets them attached to the
+ * messages of the user (server/cli.js context). Other AIs get them with get_state (server/mcp.js) or the state command
+ * (server/cli.js). With a session, each line comes once in it.
+ */
+export async function startLines(state, { session, actor, client }) {
+  if (!state?.map?.name) return [];
+  try { return (await callTool('plugin_context', { map: state.map.name, session, everyAI: true, about: aboutOf(state) }, actor, client)).head; } catch { return []; } // The state is useful without them
+}

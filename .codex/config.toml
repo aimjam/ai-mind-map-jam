@@ -1,3 +1,6 @@
+# Codex reads only the first 32 KB of AGENTS.md by default. Its later parts explain the personal map and how to change the app
+project_doc_max_bytes = 98304
+
 [mcp_servers.mindmap]
 command = "node"
 args = ["server/mcp.js"]

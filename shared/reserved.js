@@ -46,6 +46,8 @@ export const ACTOR_NAME = { user: 'ユーザー', external: 'ファイル編集'
 export const MEMORY_TAG = { state: '記憶', originals: '記憶/原本' };
 /** Tags of a statement in the personal map (plugins/personal/): its originals, and words of the user. */
 export const BASIS_TAG = { source: '根拠', said: '根拠/本人の言葉', seen: '根拠/見渡した日時' };
+/** Tag of an observation of an AI in the personal map: not a fact, maybe the beginning of one. Its value is free (true, or a kind). */
+export const NOTICED_TAG = '気づき';
 /** Values of MEMORY_TAG.state. */
 export const MEMORY_STATE = { knowledge: '定着', keep: '常用', temporary: '一時', candidate: '候補', archive: '深層へ' };
 /** Values of PROGRESS_TAG that mean finished, unless the map's settings say otherwise. */
@@ -94,6 +96,7 @@ export const ENGLISH_TAG = {
   [BASIS_TAG.source]: 'Basis',
   [BASIS_TAG.said]: 'Basis/Words of the user',
   [BASIS_TAG.seen]: 'Basis/Looked through',
+  [NOTICED_TAG]: 'Observation',
   [EMBED_TAG.kind]: 'Diagram/Type',
   [EMBED_TAG.depth]: 'Diagram/Depth',
   [EMBED_TAG.direction]: 'Diagram/Direction',

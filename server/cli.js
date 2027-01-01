@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Command line access, for AI agents without MCP and for checks
-// node server/cli.js state: current state (JSON)
+// node server/cli.js state: current state (JSON), with what every AI should know at the start in startLines
 // node server/cli.js context: short summary of the current state (the Claude Code hook attaches it to every prompt)
 // node server/cli.js context-reset: after the AI conversation was compacted (SessionStart hook), attach all plugin
 // information again next time
@@ -10,7 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { callTool, getJSON, clientLocale, aiSession } from './client.js';
+import { callTool, getJSON, clientLocale, aboutOf, aiSession, startLines } from './client.js';
 import { xmlText as esc, xmlAttr as attr, stripControls } from '../shared/model.js';
 import { STATE_FORMAT } from '../shared/reserved.js';
 import { textFor, setTextLocale } from '../shared/t.js';
@@ -41,6 +41,12 @@ const hookOf = (hook) => ({ hook: true, session: hook.session_id || aiSession.se
 const print = (v) => console.log(typeof v === 'string' ? v : JSON.stringify(v, null, 2));
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
+/** The state for an AI without MCP, with the lines it would get there (such as the overview of the personal map) first */
+async function printState(state, client) {
+  const lines = await startLines(state, { session: aiSession.session || '', actor, client });
+  print(lines.length ? { startLines: lines, ...state } : state);
+}
+
 /** Read the JSON that a hook passes on standard input. Do not read when run by hand in a terminal. */
 async function readHookInput() {
   if (process.stdin.isTTY) return {};
@@ -65,7 +71,7 @@ async function context() {
   // plugins/<name>/server.js). The same contents are left out after the first time in a session.
   // They are plain text, so escape each line here. Even tags written by a plugin then cannot imitate the structure.
   let extra = { head: [], tail: [] };
-  if (s.map) { try { extra = await callTool('plugin_context', { map: s.map.name, session: hook.session_id || '', format: STATE_FORMAT[clientLocale()] }, hookActor, me); } catch { /* Report the state even without plugin lines */ } }
+  if (s.map) { try { extra = await callTool('plugin_context', { map: s.map.name, session: hook.session_id || '', format: STATE_FORMAT[clientLocale()], about: aboutOf(s, hook.prompt) }, hookActor, me); } catch { /* Report the state even without plugin lines */ } }
   L.push(...(extra.head || []).map(esc));
   L.push(esc(localized('View: {view}', { view: s.ui.view === 'map' ? s.ui.view + '/' + s.ui.layout : s.ui.view })) + (s.ui.filter ? ' / ' + esc(localized('Filter: {filter}', { filter: JSON.stringify(s.ui.filter) })) : '') + (s.ui.sort ? ' / ' + esc(localized('Sort: {sort}', { sort: JSON.stringify(s.ui.sort) })) : ''));
   const bf = Object.values(s.ui.branchFilters || {}).length;
@@ -113,7 +119,7 @@ async function backupHook() {
 }
 
 try {
-  if (cmd === 'state') print(await getJSON('/api/state'));
+  if (cmd === 'state') await printState(await getJSON('/api/state'), null);
   else if (cmd === 'context') await context();
   else if (cmd === 'context-reset') { const hook = await readHookInput(); if (hook.session_id) await callTool('plugin_context', { session: hook.session_id, reset: true }, hookActor, hookOf(hook)); }
   else if (cmd === 'backup-hook') await backupHook();
@@ -121,7 +127,8 @@ try {
   else if (cmd === 'call' && a1) {
     let args = {};
     if (a2) args = JSON.parse(a2.startsWith('@') ? fs.readFileSync(a2.slice(1), 'utf8') : a2);
-    print(await callTool(a1, args, actor, process.env.MINDMAP_ACTOR ? null : aiSession));
+    const client = process.env.MINDMAP_ACTOR ? null : aiSession, result = await callTool(a1, args, actor, client);
+    if (a1 === 'get_state') await printState(result, client); else print(result);
   } else {
     console.log(String(localized('Usage: node server/cli.js state | context | tools | call <tool> [JSON arguments or @file]')));
   }

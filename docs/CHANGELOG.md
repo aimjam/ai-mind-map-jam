@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.5
+
+- You no longer have to ask for a personal map. In maps where the extension is on, your AI makes one as soon as it learns something worth keeping, and tells you. If you delete it, it stays deleted until you ask for a new one.
+- AIs also note small observations there, even if they seem minor at the time. When several fit together, an AI combines them into one insight and keeps the notes below it as its originals. Observations have their own tag, so that AIs don’t mistake them for facts.
+- However much the personal map holds, an AI starts with only its top levels. Claude Code also gets the few deeper entries that fit your message, and other AIs those that fit the selected nodes.
+- Long tag values stay inside their node and end in “…”. Hover over a tag to see all of it. This also applies to the outline.
+- Codex now reads the whole guide for AI agents (`AGENTS.md`), including how to use the personal map. Before, it stopped after the first half.
+- AI agents that use the command line instead of the map tools also get the overview of the personal map.
+- View-only windows show the number of originals in the personal map instead of long IDs.
+
 ## 0.2.4
 
 - Personal map is now on by default for new installations. Your existing settings still take priority. Ask your AI to create a personal map when you want one.

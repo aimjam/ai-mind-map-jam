@@ -1598,7 +1598,8 @@ export function attrChips(node, max = 4) {
     const color = vc && (d.as === 'value' || d.as === 'dot') ? vc : def?.color;
     const cls = 'tag' + (val ? ' valued' : '') + (isSystemKey(k) ? ' tag-sys' : '') + (d.as === 'dot' ? ' dot' : '') + (d.on !== 'always' ? ' peek peek-' + d.on : '');
     const name = tagText(k); // Put the label icon, if any, in front, such as "⭐ Important"
-    const body = d.as === 'dot' ? [] : d.as === 'name' || !val ? [name] : d.as === 'value' ? [def?.icon ? def.icon + ' ' : null, calc ? h('i', { class: 'calc-mark' }, 'Σ') : null, val] : [name, h('b', { class: vc ? 'vc' : null, style: vc ? { '--vc': vc } : null }, calc ? h('i', { class: 'calc-mark' }, 'Σ') : null, val)];
+    const text = (...parts) => h('span', { class: 'tag-t' }, ...parts); // An element of its own, so that long text can end in "…"
+    const body = d.as === 'dot' ? [] : d.as === 'name' || !val ? [text(name)] : d.as === 'value' ? [text(def?.icon ? def.icon + ' ' : null, calc ? h('i', { class: 'calc-mark' }, 'Σ') : null, val)] : [text(name), h('b', { class: vc ? 'vc' : null, style: vc ? { '--vc': vc } : null }, calc ? h('i', { class: 'calc-mark' }, 'Σ') : null, val)];
     return h('span', { class: cls + (calc ? ' calc' : ''), 'data-key': k, title: systemLabel(k, { full: true }) + (val ? ' = ' + val : '') + (calc ? localized('\nResult: {value1}', { value1: (formula) }) : '') + (bad ? localized('\nFormula: {value1}\n{value2}', { value1: (node.meta.attrs[k]), value2: (bad) }) : ''), style: color ? { '--tc': color } : null }, ...body);
   };
   const iconTags = shown.filter((x) => x[2].as === 'icon');
