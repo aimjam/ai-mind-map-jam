@@ -15,6 +15,15 @@ let actor = process.env.MINDMAP_ACTOR || 'ai';
 // of them are told apart (server/seats.js)
 const client = process.env.MINDMAP_ACTOR ? null : { token: crypto.randomUUID(), pid: process.pid, session: aiSession.session, parent: aiSession.parent || process.ppid };
 const out = (m) => process.stdout.write(JSON.stringify(m) + '\n');
+/**
+ * Lines of plugins that every AI should have at the start (everyAI of api.context). Claude Code gets them attached to the
+ * messages of the user (server/cli.js). Other AIs get them here with get_state, each line once in a session.
+ */
+const contextSession = aiSession.session || crypto.randomUUID();
+async function startLines(state) {
+  if (!state?.map?.name) return '';
+  try { return (await callTool('plugin_context', { map: state.map.name, session: contextSession, everyAI: true }, actor, client)).head.join('\n'); } catch { return ''; } // The state is useful without them
+}
 
 async function handle(msg) {
   const { id, method, params } = msg;
@@ -43,7 +52,8 @@ async function handle(msg) {
         try {
           const result = await callTool(params.name, params.arguments || {}, actor, client);
           const text = typeof result === 'string' ? result : JSON.stringify(result, null, 1);
-          return reply({ content: [{ type: 'text', text }] });
+          const start = params.name === 'get_state' ? await startLines(result) : '';
+          return reply({ content: [...(start ? [{ type: 'text', text: start }] : []), { type: 'text', text }] });
         } catch (err) {
           return reply({ content: [{ type: 'text', text: t('Error: {error}', { error: err.message }) }], isError: true });
         }

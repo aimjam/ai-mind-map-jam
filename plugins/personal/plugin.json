@@ -1,0 +1,11 @@
+{
+  "id": "personal",
+  "name": "Personal map",
+  "description": "One ordinary map that AIs keep for each other, so that Claude, ChatGPT, and others all know where your work stands. Every AI gets the part about its work at the start and updates the map on its own when something has changed. You can read, edit, and arrange it like any other map. AIs never copy it into your other maps.",
+  "version": 2,
+  "dataVersion": 1,
+  "default": false,
+  "viewWindow": false,
+  "requires": [],
+  "permissions": []
+}

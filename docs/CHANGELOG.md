@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.3
+
+- Turn on Personal map to let your AI assistants keep a shared record of your work. You can edit it like any other map and follow links back to the original notes. The extension is off by default.
+- In Map manager, turn an extension on or off for several maps at once.
+- The AI panel now catches up after a brief disconnection and shows when an assistant has stopped. You can also redraw the panel manually.
+- The map deletion dialog shows the note on the central node. Long notes have more room, and the button for asking an AI to check a node now has a text label.
+
 ## 0.2.2
 
 - Zoom while you hold a mouse button: press the left or right button on the background of the map and scroll. The map zooms around the pointer, and a hint beside the pointer shows the wheel and then the zoom level. The pointer also shows at once whether a drag moves the map (left button) or selects an area (right button), and an area selection can go on while you zoom.

@@ -107,6 +107,21 @@ function start(agent, restart = false) {
   send({ type: 'pty', op: 'start', agent, locale: S.locale, ...(sized ? { cols: t.term.cols, rows: t.term.rows } : {}) });
 }
 
+/** Get the whole text of the terminal from the server again. The AI keeps running. */
+function fetchAgain(agent) {
+  const t = terms.get(agent);
+  if (!t) return;
+  if (t.exited) { t.term.refresh(0, t.term.rows - 1); return; } // Starting it would begin a new session
+  t.started = false;
+  start(agent);
+}
+
+/** The AI ended: say so in its terminal, where Enter starts it again */
+function showEnd(t, hint) {
+  t.exited = true;
+  t.term.write(`\r\n\x1b[33m[${localized('Session ended{hint}', { hint: hint ? ': ' + hint : '' })}]\x1b[0m\r\n\x1b[90m${localized('Press Enter to restart.')}\x1b[0m\r\n`);
+}
+
 function show(agent) {
   const seat = ownSeats().find((s) => s.id === agent);
   if (!seat && !IS_AI) {
@@ -223,6 +238,7 @@ export function mountTerminal(el) {
   // app/style.css), and the buttons move below the tabs together.
   const badge = h('span', { class: 'kb-badge', title: localized('Keyboard input goes to the AI terminal. Click the map to edit it.') }, '⌨', h('span', { class: 'lbl' }, localized(' Input active')));
   const selection = h('button', { class: 'mini', title: localized('Write references to selected nodes in the AI prompt. You write the rest. To ask AI to check them, press Ctrl+Shift+K.'), onclick: sendSelectionToAI }, localized('📎 Reference'), h('span', { class: 'lbl' }, localized(' selection')));
+  const redraw = h('button', { class: 'mini', 'data-key': 'ai-redraw', title: localized('Redraw the text of the AI panel if it looks outdated or broken. The AI keeps running.'), onclick: () => { fetchAgain(current()); terms.get(current())?.term.focus(); } }, localized('Redraw'));
   const restart = h('button', { class: 'mini', title: localized('End this AI session and start a new one'), onclick: () => {
     const agent = current();
     if (!terms.has(agent)) return;
@@ -231,9 +247,15 @@ export function mountTerminal(el) {
   } }, localized('Restart'));
   const move = IS_AI ? h('button', { class: 'mini', title: localized('Return AI to the main window and close this window. The AI keeps running.'), onclick: () => bringAIBack() }, '↩', h('span', { class: 'lbl2' }, localized(' Return to main'))) : null;
   const add = IS_AI ? null : h('button', { class: 'mini', 'data-key': 'ai-add', title: localized('Start another AI. They work at the same time.'), onclick: (e) => openAddAI(e.currentTarget) }, localized('＋ AI'));
-  host.append(...[h('div', { class: 'ai-head' }, countEl, add, h('div', { class: 'ai-tools' }, badge, slot, IS_AI ? null : selection, restart, move)), IS_AI ? null : listEl, stack].filter(Boolean));
+  host.append(...[h('div', { class: 'ai-head' }, countEl, add, h('div', { class: 'ai-tools' }, badge, slot, IS_AI ? null : selection, redraw, restart, move)), IS_AI ? null : listEl, stack].filter(Boolean));
   on('hello', async () => {
     Unicode11 = await unicodeReady;
+    // After reconnecting, the output sent in the meantime is missing here. Get the whole terminal again. An AI that
+    // ended in the meantime must not start again by itself.
+    for (const [id, x] of terms) {
+      if (!x.started || x.exited) continue;
+      if (S.runningAgents?.includes(id)) fetchAgain(id); else showEnd(x);
+    }
     show(current());
     if (!IS_AI) requestAnimationFrame(() => { for (const id of S.runningAgents || []) if (seatOf(id)?.id === id && id !== current() && !terms.has(id)) { create(id); start(id); } }); // They keep running, so requests can go to them without opening them first
   });
@@ -244,11 +266,7 @@ export function mountTerminal(el) {
     if (!t) return;
     if (m.op === 'data') t.term.write(m.data);
     else if (m.op === 'replay') replay(t.term, m.data);
-    else if (m.op === 'exit') {
-      t.exited = true;
-      const hint = m.text ? unpackText(m.text) : m.hint;
-      t.term.write(`\r\n\x1b[33m[${localized('Session ended{hint}', { hint: hint ? ': ' + hint : '' })}]\x1b[0m\r\n\x1b[90m${localized('Press Enter to restart.')}\x1b[0m\r\n`);
-    }
+    else if (m.op === 'exit') showEnd(t, m.text ? unpackText(m.text) : m.hint);
   });
   // After an AI returned from another window, draw it again at the width of this window (meanwhile the output was
   // wrapped at the width of the other window)

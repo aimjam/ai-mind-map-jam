@@ -9,12 +9,13 @@ import { sizeText as size } from '/app/filelist.js';
 import { inlineInput } from '/app/inline.js';
 import { openNewMap } from '/app/newmap.js';
 import { openViewWindow } from '/app/windows.js';
+import { mapExtensions } from '/app/mapextensions.js';
 import { askConfirm, askYesNo, openDialog } from '/app/dialog.js';
 import { textFor } from '/shared/t.js';
 
 const { t: localized } = textFor(import.meta.url);
 
-const preview = (t) => (t.length > 160 ? t.slice(0, 160) + '…' : t);
+const preview = (t, max = 160) => (t.length > max ? t.slice(0, max) + '…' : t);
 
 export function openMapManager() {
   if (document.getElementById('map-manager')) return;
@@ -22,14 +23,17 @@ export function openMapManager() {
   const openNotes = new Set(); // Maps whose note is open (by file name)
   const list = h('div', { class: 'mm-list' });
   const trash = h('div', { class: 'mm-trash' });
+  const extensionBar = h('div');
 
   async function load() {
     try {
-      [maps, deleted] = await Promise.all([call('list_maps', { detail: true }), call('list_deleted_maps', { limit: 50 })]);
+      await extensions.load();
+      [maps, deleted] = await Promise.all([call('list_maps', { detail: true, ...extensions.args() }), call('list_deleted_maps', { limit: 50 })]);
     } catch (err) { notify(err.message, 'error'); maps = maps || []; deleted = deleted || []; }
     draw();
   }
   const run = async (fn) => { if (busy) return; busy = true; try { await fn(); } finally { busy = false; load(); } };
+  const extensions = mapExtensions({ run, redraw: load }); // Turning an extension on or off for each map
 
   // Item being edited. Its name part becomes an input, and the other columns of the row do not move
   let editing = null;   // { name: file name of the map, field: 'title' | 'file' }
@@ -112,7 +116,7 @@ export function openMapManager() {
   });
   const remove = async (m) => {
     if (maps.length <= 1) { notify(localized('Create another map before deleting the last map'), 'warn'); return; }
-    const extra = [m.comments ? localized('This also deletes {count} unsent comments. ', { count: m.comments }) : '', m.refs ? localized('This removes links to {count} reference files. The files remain. ', { count: m.refs }) : '', m.dataFiles ? localized('The {count} internal files in maps/{name}.data/ remain.', { name: m.name, count: m.dataFiles }) : ''].join('');
+    const extra = [m.comments ? localized('This also deletes {count} unsent comments. ', { count: m.comments }) : '', m.refs ? localized('This removes links to {count} reference files. The files remain. ', { count: m.refs }) : '', m.dataFiles ? localized('The {count} internal files in maps/{name}.data/ remain.', { name: m.name, count: m.dataFiles }) : '', (m.rootNote || '').trim() ? '\n📝 ' + localized('Root note') + '\n' + preview(m.rootNote.trim(), 800) + '\n' : ''].join('');
     if (!(await askConfirm(localized('Delete map'), localized('Delete {name} ({count} nodes)?\n{details}\nRestore it from Deleted maps in this window.', { name: m.title || m.name, count: m.nodes ?? '?', details: extra }), localized('Delete')))) return;
     run(async () => {
       const wasOpen = S.ui.map === m.name;
@@ -136,7 +140,7 @@ export function openMapManager() {
       const noteOn = openNotes.has(m.name) && !!m.rootNote;
       const editField = editing && editing.name === m.name ? editing.field : null; // While editing, replace the name with an input
       // A click anywhere in the row opens the map, except on buttons, icons, and inputs
-      const openRow = (e) => { if (!open && !e.target.closest('button, input, .mm-btns, .mm-icons')) act('open_map', { name: m.name }); };
+      const openRow = (e) => { if (!open && !e.target.closest('button, input, label, .mm-btns, .mm-icons')) act('open_map', { name: m.name }); };
       rows.push(h('div', { class: 'mm-row' + (open ? ' open' : '') + (!open && !editField ? ' is-openable' : ''), title: open || editField ? undefined : localized('Click to open {name}', { name: m.title || m.name }), onclick: openRow },
         editField ? editCell(m, editField) : h('div', { class: 'mm-name' },
           // First line: title (most prominent), status, and icon buttons (📝 and ✏️ together)
@@ -148,6 +152,7 @@ export function openMapManager() {
           h('div', { class: 'mm-fileline' },
             h('span', { class: 'mm-label' }, localized('File')),
             h('span', { class: 'mm-file' }, m.name + '.json')),
+          extensions.check(m),
           m.error ? h('div', { class: 'ref-warn' }, '⚠ ' + localized('Could not load: {error}', { error: m.error })) : null),
         h('span', { class: 'muted mm-stat' }, m.error ? '' : [localized('Nodes {count}', { count: m.nodes }), m.groups ? localized('Groups {count}', { count: m.groups }) : '', m.refs ? localized('References {count}', { count: m.refs }) : '', m.comments ? `💬 ${m.comments}` : ''].filter(Boolean).join(' · ')),
         h('span', { class: 'muted mm-stat', title: size(m.size) }, fmtDate(m.updatedAt)),
@@ -169,6 +174,7 @@ export function openMapManager() {
             disabled: !m.rootNote.trim(), onclick: () => copyText(m.rootNote, localized('Root note')) }, '⧉ ' + localized('Copy'))),
         h('div', {}, m.rootNote)));
     }
+    extensionBar.replaceChildren(extensions.bar(maps));
     list.replaceChildren(...rows);
     if (pendingFocus) { const p = pendingFocus; pendingFocus = null; p.start(); }
     const n = (deleted || []).length;
@@ -195,7 +201,7 @@ export function openMapManager() {
       h('button', { class: 'add', title: localized('Create a map and choose its sources, setup, and comments'), onclick: () => { close(); openNewMap(); } }, '＋ ', localized('New map')),
       h('button', { title: localized('Import a Markdown, OPML, FreeMind, or JSON file as a new map'), onclick: () => { close(); openNewMap({ pickFirst: true }); } }, '⇪ ', localized('Import file'))],
     note: localized('Click a title to open the map. The title is also the root node text. Restore deleted maps from the list below.'),
-    content: [list, trash],
+    content: [extensionBar, list, trash],
     onClose: () => { off(); offUi(); } });
   const close = () => d.close();
   draw();

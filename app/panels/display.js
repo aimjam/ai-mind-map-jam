@@ -162,7 +162,7 @@ export function renderDisplaySettings(rerender) {
     dotRowEl);
   // Buttons above nodes: one switch for all, and one for each in the order on the node. Plugin buttons are listed
   // automatically (nodeButton in plugins/README.md).
-  const buttons = [['btnTag', localized('+ Tag')], ...nodeButtons.map((b) => [nodeButtonKey(b), b.name || b.title || b.id, b.title]), ['btnCheck', localized('👀 Ask AI to check')], ['btnChild', localized('+ Child')], ['btnSibling', localized('+ Sibling')]];
+  const buttons = [['btnTag', localized('+ Tag')], ...nodeButtons.map((b) => [nodeButtonKey(b), b.name || b.title || b.id, b.title]), ['btnCheck', localized('Ask AI to check')], ['btnChild', localized('+ Child')], ['btnSibling', localized('+ Sibling')]];
   const buttonList = h('fieldset', { class: 'ds-checks' }, buttons.map(([k, label, title]) =>
     h('label', { class: 'ds-check', title: title || '' }, h('input', { type: 'checkbox', checked: ds[k] !== false, 'data-key': 'ds:' + k, onchange: (e) => save(k, e.target.checked) }), ' ', label)));
   const buttonsAll = h('input', { type: 'checkbox', 'data-key': 'ds:btnAll', onchange: (e) => save('btnAll', e.target.checked) });

@@ -231,12 +231,17 @@ export default function (api) {
   // time in an AI session and when the contents changed, so that the same text is not sent every time (true again after the
   // conversation was compacted)
   // api.context({ id: 'info', run: (doc, ctx) => ({ head: ctx.once('list', list) ? ['List…'] : ['List: unchanged'], tail: [] }) });
+  //   everyAI: true also gives head to AIs without this attached state, with their first get_state (server/mcp.js)
+  // Tools whose arguments must not be written down: private: true (with expose). The history of operations leaves their
+  // arguments out, and batch does not run them. Return problems as a result instead of throwing
+  // api.guard({ id, run: (doc, args, ctx) => { … } }): refuse a change by an AI to a map by throwing (doc is null for a new map)
   // Also available: api.files (resolving paths, file status, reading text; server/core/refs.js) and api.root (folder of the app)
   // Add branches kept outside the map to Recall (filter.deep), such as the deep layer of plugins/memory/.
   // On the screen, provide api.service('deepNodes', { load, restore })
   // api.extraNodes({ id: 'deep', run: (doc, ctx) => [{ id, node, parentId, parentPath, index }] });
   // api.core.openable(link): whether this map may open the place (references, links on nodes and what is inside, backups).
   //   Check it before passing the contents of a file to the screen
+  // api.core.pluginState(id): reads the plugins once and returns map data → whether the plugin runs there. Use it for many maps
   // api.core.call(tool, args, actor, locale) / api.core.log(type, contents) / api.core.activeMap(): call tools of the app and record events
   // (get_events, api.on('events') on the screen) outside a tool, after asynchronous work has ended. runner/ writes its results this way
 }
@@ -283,6 +288,7 @@ export default function (ctx) {
 | `explorer/` | Files view | Lists the files related to the map (references, links on nodes, internal files), including subfolders, with search, filters, and preview. AI tool scan_files (server.js). Example of filterTarget |
 | `share/` | Import from GitHub | Shows the maps and text-only skills shared in a public GitHub repository, and imports the ones the user chooses. logic.js makes them harmless (tests in test/unit/share.test.mjs), judge.js checks skills with an AI without tools, and server.js holds the state that the window and the AI in the terminal operate together. Off by default; needs permissions |
 | `memory/` | Memory layers | Moves unused branches to the deep layer (maps/<map name>.data/deep/) and keeps the surface light without deleting anything. Tag `記憶`, tidying, Memory tab, originals of knowledge, and the AI tools memory_status / memory_sink / memory_surface / memory_gather / deep_search / deep_read (server.js). Decisions shared by the screen and the server are in logic.js |
+| `personal/` | Personal map | One ordinary map (settings.home) that AIs keep for each other about where the work stands. Gives every AI the part about its work map at the start (api.context with everyAI), tells which statements may be outdated, searches by several wordings (personal_read, called by its own name; logic.js), and stops AIs that copy it into another map (api.guard). On the screen: a button that asks AI to rearrange it, and buttons that open originals. Off by default |
 | `similar/` | Similar nodes | Finds nodes with similar contents (similar_nodes in server.js, a section in the metadata panel, and the context menu) |
 | `analysis/` | Branch analysis | Shows the breakdown of tags in the ▽ window while filtering, and as bars on the map. In maps where it is off, ▽ only filters by text |
 | `overview/` | Overview | Divides the map view and shows a small image of the whole map (Overview in the toolbar). Fast drawing (in its row on the Display tab, on by default) draws large maps on a canvas from layoutSnapshot of the map view |

@@ -1261,7 +1261,7 @@ export function setSelFilter(f, ids = selFilterIds()) {
 /** Display settings of the map (ui.display), such as shortening of long text, node width, and size of full text. */
 // tags, notes, links: whether nodes show tag chips (including icon tags), notes (📝 and pinned notes), and links
 // (🔗); toolbar toggles.
-// btnAll: whether to show buttons above a node on selection and hover at all. btnTag, btnCheck (👀 Ask AI to check),
+// btnAll: whether to show buttons above a node on selection and hover at all. btnTag, btnCheck (Ask AI to check),
 // btnChild, btnSibling: each of them. Plugin buttons use their own keys (nodeButtonKey), such as btnComment and btnMemory.
 // tableNodeWidth: width of the node column in the table (px, 0 = automatic; drag the right end of the heading).
 // tableHidden: IDs of hidden table columns ('text' 'parent' 'attr:<name>' 'updatedAt' 'updatedBy' 'createdAt'
@@ -1286,7 +1286,8 @@ export function currentTheme() {
 export const displaySettings = () => ({ ...DISPLAY_DEFAULTS, ...(S.ui?.display || {}) });
 
 /** First preset [type, text] of most kinds, and the request sent by "Ask AI to check" (askAICheck in app/actions.js). */
-export const CHECK_PRESET = ['check', localized('👀 Check this')];
+export const CHECK_PRESET = ['check', localized('Check this')];
+const CHECK_CONTENT_PRESET = ['check', localized('Check this content')];
 // Default presets [type, text]. On the screen and when saved, each is one line that starts with its type mark (INTENT
 // in shared/reserved.js). Without a mark, the AI decides.
 // Include only requests that are useful for an AI. Leave out what users can do in one step (delete, set importance)
@@ -1349,7 +1350,7 @@ const DEFAULT_PRESETS = {
     ['edit', localized('🛠 Fix this screen or feature')],
   ],
   value: [
-    ['check', localized('👀 Check this content')],
+    CHECK_CONTENT_PRESET,
     ['ask', localized('Explain this content')],
     ['edit', localized('Draft or rewrite text using this content')],
     ['edit', localized('Improve and organize this content')],
@@ -1358,6 +1359,10 @@ const DEFAULT_PRESETS = {
 };
 // Earlier saved presets have no mark. If the text equals a default preset, use its type.
 const DEFAULT_INTENT_OF = new Map(Object.values(DEFAULT_PRESETS).flat().flatMap(([intent, text]) => ['ja', 'en'].map((locale) => [text.in(locale), intent])));
+// Older unmarked check presets included an eye icon in the saved text.
+for (const [intent, text] of [CHECK_PRESET, CHECK_CONTENT_PRESET]) {
+  for (const locale of ['ja', 'en']) DEFAULT_INTENT_OF.set('👀 ' + text.in(locale), intent);
+}
 /** One preset line to { text for the button and comment, intent }. */
 export const presetOf = (line) => { const p = parseIntent(line); return p.intent ? p : { text: p.text, intent: DEFAULT_INTENT_OF.get(p.text) || '' }; };
 /** Presets of one kind (node, group, attr, or ref), saved per map, or the defaults. */

@@ -1517,6 +1517,9 @@ button.linklike.mm-title { padding: 0; }
 .mm-memo.on { background: var(--warn-soft); border-radius: 4px; }
 .mm-note { margin: -2px 0 8px; padding: 6px 10px; font-size: 12px; line-height: 1.6; color: var(--text-strong); background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 6px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 180px; overflow: auto; }
 .mm-note b { display: block; font-size: 11px; color: var(--warn-text); margin-bottom: 2px; }
+.mm-ext { gap: 8px; font-size: 12px; }
+.mm-ext select { max-width: 260px; }
+.mm-ext-check { display: inline-flex; align-items: center; gap: 5px; margin-top: 4px; font-size: 12px; cursor: pointer; }
 .mm-trash { margin-top: 4px; }
 .mm-trash .mm-list { margin-top: 6px; max-height: 26vh; }
 @media (max-width: 640px) { .mm-row { grid-template-columns: 1fr; } .mm-btns { justify-content: flex-start; } }

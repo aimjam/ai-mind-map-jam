@@ -13,10 +13,11 @@ import { allowNetworkPath, checkNetworkPath } from './network-paths.js';
 import { touchFolder, pinFolder, hideFolder, listFolders } from './folders.js';
 import { launchSettings, setLaunchSettings, shortcutTarget, launchFile } from './launch.js';
 import { reportPerf, getPerf } from './perf.js';
+import { isReadCall } from '../../shared/viewonly.js';
 import { startUICheck, checkNow } from './uicheck.js';
 import { snapshot, diffSnap, applyPatch, buildDoc, isPluginActor } from './history.js';
 import { createLocks, brokenLock, contentOf, isAI } from './locks.js';
-import { loadServerParts, pluginTools, findPluginTool, exposedTools, findExposedTool, pluginContext, autoPlan, approvedOf, pluginSetup, setPluginSetup, reportPlugins, setCoreHooks, removeImportedPluginApprovals } from './plugins.js';
+import { loadServerParts, pluginTools, findPluginTool, exposedTools, findExposedTool, guardChange, pluginContext, autoPlan, approvedOf, pluginSetup, setPluginSetup, pluginState, forgetPlugins, reportPlugins, setCoreHooks, removeImportedPluginApprovals } from './plugins.js';
 import { fork } from 'node:child_process';
 import { clientLocale } from '../client.js';
 import { SCOPES } from '../git.js';
@@ -170,13 +171,13 @@ function runDocTool(name, toolName, args, actor, locale) {
 // ---------- Tools for several documents ----------
 const S = { type: 'string' }, B = { type: 'boolean' };
 /** Overview of one map, for the management window and list_maps with detail. */
-function mapInfo(name) {
+function mapInfo(name, runs) {
   const st = fs.statSync(fileOf(name), { throwIfNoEntry: false });
   try {
     const d = load(name).doc;
     let nodes = 0; (function rec(n) { nodes++; (n.children || []).forEach(rec); })(d.root);
     const comments = commentedTargets(d).reduce((s, x) => s + x.comments.length, 0);
-    return { name, title: d.root.text ?? '', rootNote: d.root.note || '', nodes, groups: d.groups.length, refs: (d.refs || []).filter((r) => !r.internal).length, dataFiles: countDataFiles(name), comments, createdAt: d.root.meta?.system?.createdAt || null, updatedAt: st ? new Date(st.mtimeMs).toISOString() : null, size: st?.size ?? null };
+    return { name, title: d.root.text ?? '', rootNote: d.root.note || '', nodes, groups: d.groups.length, refs: (d.refs || []).filter((r) => !r.internal).length, dataFiles: countDataFiles(name), comments, ...(runs ? { extensionOn: runs(d) } : {}), createdAt: d.root.meta?.system?.createdAt || null, updatedAt: st ? new Date(st.mtimeMs).toISOString() : null, size: st?.size ?? null };
   } catch (err) { return { name, error: err.message, updatedAt: st ? new Date(st.mtimeMs).toISOString() : null, size: st?.size ?? null }; }
 }
 /**
@@ -207,9 +208,9 @@ const uniqueName = (base) => { if (!mapExists(base)) return base; for (let i = 2
 
 const extraTools = [
   {
-    name: 'list_maps', description: localized('List map names. Use detail:true for titles, node counts, and other details.'),
-    params: { detail: { type: 'boolean' } },
-    run: (a) => (a.detail ? listMaps().map(mapInfo) : listMaps()),
+    name: 'list_maps', description: localized('List map names. Use detail:true for titles, node counts, and other details. With detail, plugin: extension ID adds extensionOn, whether it is on in each map.'),
+    params: { detail: { type: 'boolean' }, plugin: { type: 'string' } },
+    run: (a) => { if (!a.detail) return listMaps(); const runs = a.plugin ? pluginState(a.plugin) : null; return listMaps().map((name) => mapInfo(name, runs)); },
   },
   // ---------- Server part of plugins (server/core/plugins.js, plugins/<name>/server.js) ----------
   {
@@ -219,8 +220,8 @@ const extraTools = [
   },
   {
     name: 'plugin_context', description: localized('Read extension context for AI, including map-linked instructions and other relevant material.'),
-    params: { map: S, session: S, reset: B, format: S },
-    run: (a, actor, locale) => { const name = safeName(a.map); return pluginContext(load(name).doc, { map: name, session: a.session || '', reset: !!a.reset, format: a.format || '', actor, locale }); },
+    params: { map: S, session: S, reset: B, format: S, everyAI: B },
+    run: (a, actor, locale) => { const name = safeName(a.map); return pluginContext(load(name).doc, { map: name, session: a.session || '', reset: !!a.reset, everyAI: !!a.everyAI, format: a.format || '', actor, locale }); },
   },
   {
     name: 'plugin_call', description: localized('Invoke a tool provided by the named extension. Pass plugin, tool, and args.'),
@@ -412,7 +413,7 @@ const extraTools = [
       try {
         for (const op of a.ops) {
           const t = toolMap.get(op.tool) || findExposedTool(e.doc, op.tool)?.def;
-          if (!t) throw localizedError(localized('Tool not available in batch: {value1}', { value1: op.tool }));
+          if (!t || t.private) throw localizedError(localized('Tool not available in batch: {value1}', { value1: op.tool }));
           results.push(t.run(e.doc, op.args || {}, ctx));
         }
         commit(a.map, e, before, actor, 'batch');
@@ -538,7 +539,7 @@ const extraTools = [
   },
   {
     name: 'set_plugin_setup', description: localized('Answer the first setup. This operation is available in the browser only.'),
-    params: { on: { type: 'array', items: S } }, required: ['on'],
+    params: { on: { type: 'array', items: S }, enable: { type: 'array', items: S }, disable: { type: 'array', items: S } },
     run: (a, actor, locale) => setPluginSetup(a, actor, locale),
   },
   {
@@ -747,7 +748,7 @@ function refContaining(p) {
 function toolList(locale) {
   const mapParam = { map: { type: 'string', description: localized('Target map name. Omit to use your work map: the one on the screen when the user asked, or the one assigned to you.').in(locale) } };
   const fmt = (t, withMap) => ({
-    name: t.name, description: textIn(t.description, locale), mutates: !!t.mutates,
+    name: t.name, description: textIn(t.description, locale), mutates: !!t.mutates, ...(t.private ? { private: true } : {}),
     inputSchema: { type: 'object', properties: { ...(withMap ? mapParam : {}), ...t.params }, required: t.required || [] },
   });
   const own = new Set([...docTools, ...extraTools].map((t) => t.name));
@@ -769,9 +770,21 @@ function guardPath(tool, a, actor) {
   if (actor === 'user' && OPENING.has(tool)) allowNetworkPath(p); else checkNetworkPath(p);
 }
 
+/** A change by an AI can be refused by a plugin (api.guard). The refused text is not written into the history of operations. */
+function guardAI(tool, a, actor) {
+  if (!isAI(actor) || tool.startsWith('__') || tool === 'plugin_context' || isReadCall(tool, a)) return;
+  const name = tool === 'plugin_call' ? a.tool : tool;
+  if (exposedTools().some((x) => x.def.private && x.def.name === name)) return;
+  const docOf = (m) => { try { return m ? load(safeName(m)).doc : null; } catch { return null; } };
+  const into = ['create_map', 'import_data'].includes(tool) && (tool === 'create_map' || a.mode === 'new' || a.name) ? null : docOf(a.map);
+  const used = into ? [into, ...[...docs.values()].map((e) => e.doc)] : listMaps().map(docOf).filter(Boolean);
+  try { guardChange(into, used, a, { actor, map: a.map }); } catch (err) { err.private = true; throw err; }
+}
+
 function call(tool, args, actor, locale) {
   args = args || {};
   guardPath(tool, args, actor);
+  guardAI(tool, args, actor);
   if (tool === 'plugin_report' && args.map) { const m = safeName(args.map); if (m !== activeMap) { activeMap = m; syncAuto(); } }
   if (tool === '__list_tools') return toolList(locale);
   if (tool === '__release_locks') return locks.release(args).length;
@@ -787,7 +800,7 @@ process.on('message', (m) => {
   if (!m || m.id === undefined) return;
   const done = (r) => send({ id: m.id, result: r ?? null });
   if (m.who) names.set(m.actor, m.who);
-  const fail = (err) => send({ id: m.id, error: err?.message ? errorIn(err, m.locale) : String(err), text: packText(err?.text) });
+  const fail = (err) => send({ id: m.id, error: err?.message ? errorIn(err, m.locale) : String(err), text: packText(err?.text), ...(err?.private ? { private: true } : {}) });
   try {
     const r = call(m.tool, m.args, m.actor || 'unknown', m.locale);
     // Tools that wait for the user, such as the system file dialog, return a Promise
@@ -843,6 +856,7 @@ try { reportParts(await loadServerParts()); } catch (err) { send({ event: 'log',
 let partsTimer = null;
 try {
   fs.watch(path.join(ROOT, 'plugins'), { recursive: true }, (_ev, f) => {
+    forgetPlugins();
     if (!f || !/server\.js$|plugin\.json$|auto\.js$/.test(String(f))) return;
     clearTimeout(partsTimer);
     partsTimer = setTimeout(() => { loadServerParts().then(reportParts, (err) => send({ event: 'log', type: 'plugin_server_error', detail: { error: err.message } })); syncAuto(); }, 300); // Reload automatic processing when auto.js changes

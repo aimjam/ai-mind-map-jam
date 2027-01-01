@@ -186,7 +186,7 @@ function startCore() {
       const p = pending.get(m.id);
       if (!p) return;
       pending.delete(m.id);
-      if (m.error !== undefined) p.reject(Object.assign(new Error(m.error), { packed: m.text }));
+      if (m.error !== undefined) p.reject(Object.assign(new Error(m.error), { packed: m.text, private: !!m.private }));
       else p.resolve(m.result);
     } else if (m.event === 'ready') {
       coreStatus = 'ok'; coreError = ''; mapsList = m.maps;
@@ -393,11 +393,16 @@ async function listTools(locale) {
   const definitions = coreStatus === 'ok' ? await callCore('__list_tools', {}, 'system', locale) : coreTools;
   return [
     ...kernelTools.map((t) => ({ name: t.name, description: textIn(t.description, locale), inputSchema: { type: 'object', properties: t.params, required: t.required || [] } })),
-    ...definitions.map(({ mutates, ...t }) => t),
+    ...definitions.map(({ mutates, private: _private, ...t }) => t),
   ];
 }
 
 const brief = (v) => { const s = JSON.stringify(v ?? {}); return s.length > 300 ? s.slice(0, 300) + '…' : s; };
+/** Arguments for the history of operations. Those of private tools are left out (private in server/core/plugins.js) */
+const shownArgs = (tool, args, err) => {
+  const isPrivate = (name) => coreTools.some((t) => t.private && t.name === name);
+  return err?.private || isPrivate(tool) || isPrivate(args?.tool) || Array.isArray(args?.ops) && args.ops.some((op) => isPrivate(op?.tool)) ? '(not recorded)' : brief(args);
+};
 
 /** seat: the AI that calls (server/seats.js). null: the user, or a hook of an AI without a seat. */
 async function callTool(tool, args = {}, actor = 'unknown', locale = localize(), seat = null) {
@@ -414,11 +419,11 @@ async function callTool(tool, args = {}, actor = 'unknown', locale = localize(),
       if (a.map === undefined || a.map === null || a.map === '') a.map = seats.workMap(seat);
       result = await callCore(tool, a, actor, locale);
       const def = coreTools.find((t) => t.name === tool);
-      if (!def || def.mutates || ['undo', 'redo', 'batch', 'import_data', 'export_data', 'create_map'].includes(tool)) log('tool', { tool, args: brief(args) }, actor);
+      if (!def || def.mutates || ['undo', 'redo', 'batch', 'import_data', 'export_data', 'create_map'].includes(tool)) log('tool', { tool, args: shownArgs(tool, args) }, actor);
     }
     return result;
   } catch (err) {
-    log('tool_error', { tool, args: brief(args), error: err.message }, actor);
+    log('tool_error', { tool, args: shownArgs(tool, args, err), error: err.message }, actor);
     throw err;
   }
 }

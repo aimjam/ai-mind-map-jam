@@ -44,6 +44,8 @@ export const ACTOR_NAME = { user: 'ユーザー', external: 'ファイル編集'
 
 /** Tags of the memory layers (plugins/memory/): state of a node, and the originals of a knowledge node (node IDs). */
 export const MEMORY_TAG = { state: '記憶', originals: '記憶/原本' };
+/** Tags of a statement in the personal map (plugins/personal/): its originals, and words of the user. */
+export const BASIS_TAG = { source: '根拠', said: '根拠/本人の言葉', seen: '根拠/見渡した日時' };
 /** Values of MEMORY_TAG.state. */
 export const MEMORY_STATE = { knowledge: '定着', keep: '常用', temporary: '一時', candidate: '候補', archive: '深層へ' };
 /** Values of PROGRESS_TAG that mean finished, unless the map's settings say otherwise. */
@@ -89,6 +91,9 @@ export const ENGLISH_TAG = {
   [SCHEDULE_TAGS.due]: 'Schedule/Due date',
   [MEMORY_TAG.state]: 'Memory',
   [MEMORY_TAG.originals]: 'Memory/Originals',
+  [BASIS_TAG.source]: 'Basis',
+  [BASIS_TAG.said]: 'Basis/Words of the user',
+  [BASIS_TAG.seen]: 'Basis/Looked through',
   [EMBED_TAG.kind]: 'Diagram/Type',
   [EMBED_TAG.depth]: 'Diagram/Depth',
   [EMBED_TAG.direction]: 'Diagram/Direction',

@@ -203,7 +203,7 @@ function nodeEl(v, color) {
     ds.btnTag !== false ? h('button', { title: localized('Edit tags, attributes, and icons (Ctrl+Shift+3)'), onclick: (e) => keep(e, (a) => openTagPicker(a)) }, h('small', {}, '+'), localized('Tags')) : null,
     // Plugin buttons, such as the one that adds a comment to AI (nodeButtons in app/core.js)
     ...nodeButtons.filter((b) => { try { return ds[nodeButtonKey(b)] !== false && (!b.show || b.show(ds)); } catch { return false; } }).map((b) => h('button', { title: b.title || '', onclick: (e) => keep(e, (a) => b.run(a, n)) }, b.label)),
-    ds.btnCheck !== false ? h('button', { title: localized('Ask AI to check (Ctrl+Shift+K). Sends “Check this” with the parents, siblings, and children after 3 seconds. Move the mouse or press a key to cancel.'), onclick: (e) => keep(e, () => askAICheck()) }, '👀') : null,
+    ds.btnCheck !== false ? h('button', { title: localized('Ask AI to check (Ctrl+Shift+K). Sends “Check this” with the parents, siblings, and children after 3 seconds. Move the mouse or press a key to cancel.'), onclick: (e) => keep(e, () => askAICheck()) }, localized('AI check')) : null,
     ds.btnChild !== false ? h('button', { title: localized('Add child node (Tab)'), onclick: (e) => keep(e, () => addChild()) }, h('small', {}, '+'), localized('Children')) : null,
     ds.btnSibling !== false && v.depth > 0 ? h('button', { title: localized('Add sibling node (Enter)'), onclick: (e) => keep(e, () => addSibling()) }, h('small', {}, '+'), localized('Sibling')) : null,
   ].filter(Boolean);

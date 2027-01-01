@@ -402,7 +402,7 @@ function renderMulti(nodes) {
       h('button', { onclick: () => groupSelection('set') }, t('Create a set')),
     ),
     nodes.length === 2 ? h('div', { class: 'btns' }, h('button', { title: t('Draw a dashed arrow from the first selected node to the second. You can then add a label.'), onclick: async () => { const r = await act('add_relation', { from: ids[0], to: ids[1] }); if (r) requestEdit('relation', r.id); } }, t('Connect the two nodes'))) : null,
-    h('div', { class: 'btns' }, h('button', { title: t('Ask AI to check (Ctrl+Shift+K). Sends “Check this” with the parents, siblings, and children after 3 seconds. Move the mouse or press a key to cancel.'), onclick: askAICheck }, t('👀 Ask AI to check')), h('button', { title: t('Adds references to the selected nodes to the AI prompt. You write the rest of the request.'), onclick: sendSelectionToAI }, t('📎 Insert a reference in the AI prompt')), h('button', { class: 'danger', onclick: deleteSelected }, t('Delete'))),
+    h('div', { class: 'btns' }, h('button', { title: t('Ask AI to check (Ctrl+Shift+K). Sends “Check this” with the parents, siblings, and children after 3 seconds. Move the mouse or press a key to cancel.'), onclick: askAICheck }, t('Ask AI to check')), h('button', { title: t('Adds references to the selected nodes to the AI prompt. You write the rest of the request.'), onclick: sendSelectionToAI }, t('📎 Insert a reference in the AI prompt')), h('button', { class: 'danger', onclick: deleteSelected }, t('Delete'))),
   ];
 }
 

@@ -66,14 +66,19 @@ const tagTypeLabels = {
 
 // [emoji, search words]
 const EMOJI = {
-  common: [["⭐",localized('star important favorite')],["❗",localized('exclamation attention important urgent')],["❓",localized('question help unknown')],["💡",localized('light bulb idea inspiration')],["✅",localized('check completed done OK')],["⚠️",localized('warning caution risk')],["🔥",localized('fire urgent popular hot')],["📌",localized('pin fixed important')],["🎯",localized('target goal objective')],["🚩",localized('flag issue')],["👍",localized('thumbs up approve like')],["👎",localized('thumbs down disagree dislike')],["❤️",localized('heart love like')],["🎉",localized('party celebration achievement')],["👀",localized('eyes check review')],["🙏",localized('please thanks gratitude')]],
+  common: [["⭐",localized('star important favorite')],["❗",localized('exclamation attention important urgent')],["❓",localized('question help unknown')],["💡",localized('light bulb idea inspiration')],["✅",localized('check completed done OK')],["⚠️",localized('warning caution risk')],["🔥",localized('fire urgent popular hot')],["📌",localized('pin fixed important')],["🎯",localized('target goal objective')],["🚩",localized('flag issue')],["👍",localized('thumbs up approve like')],["👎",localized('thumbs down disagree dislike')],["❤️",localized('heart love like')],["🎉",localized('party celebration achievement')],["🙏",localized('please thanks gratitude')]],
   status: [["🟢",localized('green circle on track OK')],["🟡",localized('yellow circle caution on hold')],["🔴",localized('red circle problem stop')],["🔵",localized('blue circle')],["⚪",localized('white circle not started')],["⏳",localized('hourglass waiting in progress')],["🚧",localized('construction in progress work')],["⏸️",localized('pause on hold')],["🔁",localized('repeat recurring loop')],["❌",localized('cross canceled blocked no')],["⭕",localized('circle accepted yes OK')],["➕",localized('plus add')],["➖",localized('minus remove delete')],["🆕",localized('new')],["🔒",localized('lock locked final private')],["🔓",localized('unlock open draft public')]],
   work: [["📅",localized('calendar date deadline schedule')],["⏰",localized('clock deadline time alarm')],["💰",localized('money budget cost')],["📈",localized('chart up growth sales')],["📉",localized('chart down decrease')],["📊",localized('bar chart data analysis')],["📝",localized('note record document')],["📎",localized('paperclip attachment')],["📁",localized('folder category')],["📧",localized('email contact')],["📞",localized('phone contact')],["🔧",localized('wrench tool fix settings')],["⚙️",localized('gear settings system')],["🧪",localized('experiment test verification')],["🐛",localized('bug defect issue')],["🚀",localized('rocket start launch publish release')],["🏁",localized('finish goal completed')],["🔍",localized('magnifying glass search investigate')],["🔗",localized('link related connection')],["🧩",localized('puzzle part extension')]],
   people: [["👤",localized('person owner assignee individual')],["👥",localized('people team group')],["🤝",localized('handshake agreement cooperation contract')],["💬",localized('speech bubble conversation comment discussion')],["🧠",localized('brain thought knowledge')],["🤔",localized('thinking consider unsure')],["😀",localized('smile happy')],["😢",localized('sad crying')],["😡",localized('angry upset')],["😴",localized('sleep pause on hold')],["🙋",localized('raise hand question volunteer')],["🏆",localized('trophy winner achievement first')],["🥇",localized('gold medal first top')],["🥈",localized('silver medal second')],["🥉",localized('bronze medal third')],["🎓",localized('learning graduation education')]],
   objects: [["🏠",localized('house home')],["🏢",localized('company office organization')],["🌐",localized('globe world web internet')],["📱",localized('mobile phone app')],["💻",localized('computer PC development')],["🤖",localized('robot AI automated')],["📦",localized('box package product shipment')],["🛒",localized('shopping cart purchase')],["✈️",localized('plane travel trip')],["🚗",localized('car transport')],["🍽️",localized('meal lunch food')],["☕",localized('coffee break')],["🌱",localized('sprout growth new beginning')],["🌟",localized('bright glowing star special')],["⚡",localized('lightning fast electricity')],["💎",localized('diamond value gem')],["🔔",localized('bell notification announcement')],["🎁",localized('gift bonus reward')],["🧭",localized('compass direction strategy')],["🗝️",localized('key essential')],["➡️",localized('right arrow next')],["⬆️",localized('up arrow higher')],["⬇️",localized('down arrow lower')],["1️⃣",localized('1 one number')],["2️⃣",localized('2 two number')],["3️⃣",localized('3 three number')]],
 };
 const RECENT_KEY = 'recentIcons';
-const recent = () => { try { return JSON.parse(localStorage.getItem(RECENT_KEY)) || []; } catch { return []; } };
+const recent = () => {
+  try {
+    const icons = JSON.parse(localStorage.getItem(RECENT_KEY)) || [];
+    return icons.filter((icon) => !/^[👀👁]\uFE0F?$/u.test(icon));
+  } catch { return []; }
+};
 
 // Pop-up window for tags, notes, links, comments, branch filters, and so on. app/window.js supplies the frame,
 // heading, moving, Esc, and closing on an outside click.
@@ -857,7 +862,7 @@ export function openNoteEditor(anchor) {
     const refresh = () => {
       const n = firstSelected();
       if (!n) return;
-      if (n.id !== id) { save(); id = n.id; map = S.ui.map; original = n.note || ''; ta.value = original; }
+      if (n.id !== id) { save(); id = n.id; map = S.ui.map; original = n.note || ''; ta.value = original; ta.rows = Math.min(22, Math.max(7, original.split('\n').reduce((sum, l) => sum + Math.max(1, Math.ceil(l.length / 26)), 1))); } // Long notes get more room
       else if (unchanged() && (n.note || '') !== original) { original = n.note || ''; ta.value = original; } // Show changes by others, such as an AI, unless there are unsaved edits
       syncCopy();
       label.textContent = localized('Note for “{value1}”', { value1: (oneLine(n.text, 30)) }) + (S.ui.selection.length > 1 ? localized(' (first selected node)') : '');

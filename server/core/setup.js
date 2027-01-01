@@ -24,6 +24,14 @@ export function writeSetup(chosen, offered) {
   fs.writeFileSync(FILE, JSON.stringify({ v: 1, at: new Date().toISOString(), on, approved }, null, 2));
 }
 
+/** Change only some plugins for all maps, without answering the first setup. ids: [{ id, permissions }]. */
+export function changeSetup(ids, value) {
+  const s = readSetup();
+  for (const { id, permissions } of ids) { s.on[id] = value; if (value && permissions.length) s.approved[id] = permissions; else delete s.approved[id]; }
+  fs.mkdirSync(path.dirname(FILE), { recursive: true });
+  fs.writeFileSync(FILE, JSON.stringify({ v: 1, ...s }, null, 2));
+}
+
 /** Whether the program of a command is on this computer, looked up the way the terminal starts it (server/pty.js). */
 function installed(command) {
   const program = /^\s*(?:"([^"]+)"|(\S+))/.exec(command || '')?.slice(1).find(Boolean);

@@ -190,7 +190,7 @@ function renderToolbar() {
   toolbarZoomInput = null;
   // The list contains null and arrays, so flatten and drop them first. Otherwise null would appear as text.
   bar.replaceChildren(...[
-    IS_VIEW ? h('span', { class: 'view-only' }, localized('👁 View only')) : null,
+    IS_VIEW ? h('span', { class: 'view-only' }, localized('View only')) : null,
     IS_VIEW ? mapSelect() : btn(['⚙ ', localized('Map manager')], localized('Map manager (current map: {name}). Open, rename, duplicate, delete, import, or create maps.', { name: S.ui.map ?? '' }), () => openMapManager(), 'map-manager-trigger', '', localized('Map manager')),
     h('span', { class: 'seg' }, [...views.values()].map((v, i) => {
       const b = btn(v.name, localized('{view} view', { view: v.name }), () => setUI({ view: v.id }, { type: 'view', view: v.id }), v.id === viewId ? 'on' : '', 'Alt+' + (i + 1));
@@ -337,7 +337,7 @@ document.addEventListener('focusin', updateKeyTarget);
 document.addEventListener('focusout', () => setTimeout(updateKeyTarget, 0)); // Check after the next focus is settled
 updateKeyTarget();
 
-const setTitle = () => { document.title = IS_AI ? seatName(SEAT) || localized('AI terminal') : (IS_VIEW ? '👁 ' : '') + (S.ui.map || localized('Mind map')); };
+const setTitle = () => { document.title = IS_AI ? seatName(SEAT) || localized('AI terminal') : (IS_VIEW ? localized('View only') + ' · ' : '') + (S.ui.map || localized('Mind map')); };
 on('hello', () => { applyTheme(); renderToolbar(); applyPanels(); showView(); setTitle(); });
 on('ui', (p) => {
   if (!IS_AI && S.ui.wide && (S.ui.leftOpen || S.ui.inspectorOpen)) setUI({ wide: null }); // A panel was opened by hand while the map was wide: keep that and forget the earlier state

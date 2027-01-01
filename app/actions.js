@@ -578,7 +578,7 @@ export function sendSelectionToAI() {
 
 /**
  * Ask AI to check: send the selected nodes to AI with the request "Check this" (type: check). Available from
- * Ctrl+Shift+K, the context menu, and 👀 above a node.
+ * Ctrl+Shift+K, the context menu, and the AI check button above a node.
  * The text uses the same request format as comments and describes the nodes with their parents, siblings, children, and
  * times (nodeTag in app/aimessage.js). The instruction stays short, and AI decides what to check from that context.
  * To prevent sending by mistake, a small window counts three seconds. Moving the mouse, pressing a key, clicking, or
@@ -596,7 +596,7 @@ export function askAICheck() {
   const ids = nodes.map((n) => n.id);
   const num = h('b', { class: 'aiwait-num' }, String(CHECK_WAIT_MS / 1000)), bar = h('i');
   let base = lastPointer && { ...lastPointer }, timer = 0, done = false;
-  const win = openWindow({ id: 'ai-check-wait', kind: 'popover', cls: 'aiwait-pop', title: localized('👀 Ask AI to check'),
+  const win = openWindow({ id: 'ai-check-wait', kind: 'popover', cls: 'aiwait-pop', title: localized('Ask AI to check'),
     content: h('div', { class: 'aiwait' },
       h('div', { class: 'aiwait-row' }, num, h('span', {}, tn('seconds until this is sent ({count} nodes)', nodes.length))),
       h('div', { class: 'aiwait-bar' }, bar),
@@ -654,7 +654,7 @@ function sendAICheck(ids) {
   const agent = defaultAgent(), r = pasteToAgent(agent, text, { submit: !noEnter });
   if (!r.ok) { notify(r.reason, 'warn'); return; }
   setUI({}, { type: 'ai_check_sent', nodes: nodes.map((n) => n.id), agent });
-  if (S.ui.aiOpen !== false || noEnter) notify(noEnter ? tn('👀 Inserted a request to check {count} nodes in the AI prompt', nodes.length) : tn('👀 Asked AI to check {count} nodes', nodes.length), 'success');
+  if (S.ui.aiOpen !== false || noEnter) notify(noEnter ? tn('Inserted a request to check {count} nodes in the AI prompt', nodes.length) : tn('Asked AI to check {count} nodes', nodes.length), 'success');
 }
 
 // ---------- Context menu ----------
@@ -869,7 +869,7 @@ export function nodeMenuItems(id) {
     { label: localized('Add to a group'), run: () => groupSelection('set') },
     lockMenuItem(id),
     '-',
-    { label: localized('👀 Ask AI to check (sends after 3 seconds)'), key: 'Ctrl+Shift+K', run: askAICheck },
+    { label: localized('Ask AI to check (sends after 3 seconds)'), key: 'Ctrl+Shift+K', run: askAICheck },
     { label: localized('📎 Insert a reference in the AI prompt (you write the rest)'), run: sendSelectionToAI },
     // Items from plugins (menuItems in app/core.js), such as finding similar nodes
     ...pluginMenu(n),
