@@ -25,6 +25,9 @@ Maps are saved on your computer. When you ask an AI for help, the content it nee
 
 <table>
 <tr>
+<td colspan="2" valign="top"><img src="https://github.com/aimjam/ai-mind-map-jam/raw/main/docs/gallery/voice-talk.gif" alt="You talk with Codex in the AI panel. While it speaks, it takes a node off the map, moves another to a different branch, and rewrites two questions as suggestions"><br><b>Think out loud with your AI</b><br>Talk with Codex in the AI panel and watch the map while it works. Voice is a feature of Codex CLI. This conversation is re-enacted.</td>
+</tr>
+<tr>
 <td width="50%" valign="top"><img src="https://github.com/aimjam/ai-mind-map-jam/raw/main/docs/gallery/comment-together.gif" alt="Three comments on a launch plan are sent together, and the AI edits two nodes and answers one question"><br><b>Comment on several nodes, send them together</b><br>The AI edits where you said Edit, and only answers where you said Ask.</td>
 <td width="50%" valign="top"><img src="https://github.com/aimjam/ai-mind-map-jam/raw/main/docs/gallery/change-the-app.gif" alt="Claude Code is asked to show the days left on nodes, and labels such as 9 days left appear on the map"><br><b>Ask for a feature, and the app gets it</b><br>Claude Code writes the extension. There is no build step.</td>
 </tr>
@@ -38,7 +41,7 @@ Maps are saved on your computer. When you ask an AI for help, the content it nee
 </tr>
 </table>
 
-**[See the gallery: 13 videos and 22 pictures](https://github.com/aimjam/ai-mind-map-jam/blob/main/docs/GALLERY.md)** of undoing the AI’s edits, table and outline views, Gantt charts, formulas, themes, and more.
+**[See the gallery: 14 videos and 22 pictures](https://github.com/aimjam/ai-mind-map-jam/blob/main/docs/GALLERY.md)** of undoing the AI’s edits, table and outline views, Gantt charts, formulas, themes, and more.
 
 ## Who it is for
 

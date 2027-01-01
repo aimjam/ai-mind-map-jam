@@ -8,7 +8,7 @@ A mind map can become an interactive story, a simulation, a tool designed just f
 
 The videos play here as animated pictures. To pause them or see them larger, open the [gallery on the guide site](https://aimjam.github.io/ai-mind-map-jam/gallery.html).
 
-**Videos:** [From a mind map to a movie](#from-a-mind-map-to-a-movie) · [Comment on several nodes, send them together](#comment-on-several-nodes-send-them-together) · [See what the AI changed, and take it back](#see-what-the-ai-changed-and-take-it-back) · [Ask for a feature, and the app gets it](#ask-for-a-feature-and-the-app-gets-it) · [Several AIs at the same time](#several-ais-at-the-same-time) · [Lock what must not change](#lock-what-must-not-change) · [Point at a button to change it](#point-at-a-button-to-change-it) · [Turn your notes into a map](#turn-your-notes-into-a-map) · [Settle a question, keep the answer](#settle-a-question-keep-the-answer) · [Diagrams that follow your nodes](#diagrams-that-follow-your-nodes) · [One map, three views](#one-map-three-views) · [Filter and arrange without moving anything](#filter-and-arrange-without-moving-anything) · [Build a map without the mouse](#build-a-map-without-the-mouse)
+**Videos:** [From a mind map to a movie](#from-a-mind-map-to-a-movie) · [Think out loud with your AI](#think-out-loud-with-your-ai) · [Comment on several nodes, send them together](#comment-on-several-nodes-send-them-together) · [See what the AI changed, and take it back](#see-what-the-ai-changed-and-take-it-back) · [Ask for a feature, and the app gets it](#ask-for-a-feature-and-the-app-gets-it) · [Several AIs at the same time](#several-ais-at-the-same-time) · [Lock what must not change](#lock-what-must-not-change) · [Point at a button to change it](#point-at-a-button-to-change-it) · [Turn your notes into a map](#turn-your-notes-into-a-map) · [Settle a question, keep the answer](#settle-a-question-keep-the-answer) · [Diagrams that follow your nodes](#diagrams-that-follow-your-nodes) · [One map, three views](#one-map-three-views) · [Filter and arrange without moving anything](#filter-and-arrange-without-moving-anything) · [Build a map without the mouse](#build-a-map-without-the-mouse)
 
 **Pictures:** [Work with your AI](#work-with-your-ai) · [See the same map your way](#see-the-same-map-your-way) · [Nodes that hold more than text](#nodes-that-hold-more-than-text) · [Everyday tools](#everyday-tools)
 
@@ -17,6 +17,14 @@ The videos play here as animated pictures. To pause them or see them larger, ope
 Each node is a scene. Add a node, change a tag, or rewrite a line, and the movie changes instantly. We built this with Claude Code. With today’s AI agents, you can describe what you want in everyday language and create something like this yourself, even if you’ve never written code. Imagine what else you could make.
 
 ![A node of a map plays a video. A node is added, a tag is changed, and a line is rewritten beside it, and the video changes](gallery/video-in-a-map.gif)
+
+## Think out loud with your AI
+
+Talk with Codex in the AI panel and watch the map while it works. It shows you the node it means, and moves, rewrites, or removes nodes as you speak. Point at one and say what bothers you. Saying it out loud helps you sort out your thoughts.
+
+To try it, start Codex beside the map and press F8, or type /voice. Voice is a feature of Codex CLI, not of this app. The conversation here, including the AI panel, is re-enacted with an invented map, and sounds stand in for the voices.
+
+![You talk with Codex in the AI panel. While it speaks, it takes a node off the map, moves another to a different branch, and rewrites two questions as suggestions](gallery/voice-talk.gif)
 
 ## Comment on several nodes, send them together
 
@@ -156,6 +164,6 @@ Tab adds a child and Enter adds a sibling. Undo and redo cover every step.
 
 ---
 
-All pictures and videos show the real app with Claude Code as the AI, and Codex in one video. Most were made with version 0.1.1, so details of the screen can differ. The maps, names, and notes are invented. In the videos, the time spent waiting for the AI is shortened.
+All pictures and videos show the real app with Claude Code as the AI, and Codex in one video. The voice conversation is re-enacted, including what the AI panel shows. Most were made with version 0.1.1, so details of the screen can differ. The maps, names, and notes are invented. In the videos, the time spent waiting for the AI is shortened.
 
 [Back to the README](../README.md)
