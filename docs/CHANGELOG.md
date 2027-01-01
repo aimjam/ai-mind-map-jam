@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.4
+
+- Personal map is now on by default for new installations. Your existing settings still take priority. Ask your AI to create a personal map when you want one.
+
 ## 0.2.3
 
 - Turn on Personal map to let your AI assistants keep a shared record of your work. You can edit it like any other map and follow links back to the original notes. The extension is off by default.
