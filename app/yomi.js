@@ -45,6 +45,7 @@ export const WORDS = [
   ['定型文', 'ていけいぶん', 'preset'], ['順', 'じゅん', 'order'], ['日付', 'ひづけ', 'date'], ['出', 'だ', 'export'], ['複製', 'ふくせい', 'duplicate copy'],
   // Katakana words (the reading is the word itself, so only English words)
   ['ノード', '', 'node'], ['タグ', '', 'tag'], ['アイコン', '', 'icon'], ['メモ', '', 'memo note'], ['リンク', '', 'link url'], ['グループ', '', 'group'], ['ボタン', '', 'button'],
+  ['ヒアリング', '', 'hearing interview'],
   ['コピー', '', 'copy'], ['パネル', '', 'panel'], ['ターミナル', '', 'terminal'], ['ピン', '', 'pin'], ['マップ', '', 'map'], ['アウトライン', '', 'outline'],
   ['レイアウト', '', 'layout'], ['テーマ', '', 'theme'], ['カラー', '', 'color'], ['ショートカット', '', 'shortcut keys'], ['メタ', '', 'meta inspector'],
   ['フォルダー', '', 'folder'], ['ファイル', '', 'file'], ['パス', '', 'path'], ['コメント', '', 'comment'], ['プログラム', '', 'program'],

@@ -190,7 +190,7 @@ export async function quickSend() {
   const r = await sendSnapshot(snap, agent, '', !noEnter);
   if (!r.ok) { notify(r.reason + localized(' (opening review)'), 'warn'); openSendDialog(); return; }
   setUI({}, { type: 'comments_sent', count: n, nodes: items.filter((x) => x.kind === 'node').length, targets: items.length, agent, quick: true });
-  if (r.cleared) notify(localized('⚡ {value1} comments {value2}. Press Ctrl+Z to restore the drafts.', { value1: (n), value2: (noEnter ? localized('inserted in the AI prompt') : localized('sent')) }), 'success');
+  if (r.cleared) notify(tn('⚡ {count} comments {value2}. Press Ctrl+Z to restore the drafts.', n, { value2: (noEnter ? localized('inserted in the AI prompt') : localized('sent')) }), 'success');
 }
 
 export function openSendDialog({ overall: presetOverall = '' } = {}) {
@@ -236,7 +236,7 @@ export function openSendDialog({ overall: presetOverall = '' } = {}) {
     if (!r.ok) { notify(r.reason, 'warn'); draw(); return; }
     close();
     setUI({}, { type: 'comments_sent', count: n, nodes: items.filter((x) => x.kind === 'node').length, targets: items.length, agent });
-    if (r.cleared) notify(noEnter ? localized('Inserted {value1} comments in the AI prompt. Review the message and press Enter to send. Ctrl+Z restores the drafts.', { value1: (n) }) : localized('Sent {value1} comments to AI. Press Ctrl+Z to restore the drafts.', { value1: (n) }), 'success');
+    if (r.cleared) notify(noEnter ? tn('Inserted {count} comments in the AI prompt. Review the message and press Enter to send. Ctrl+Z restores the drafts.', n) : tn('Sent {count} comments to AI. Press Ctrl+Z to restore the drafts.', n), 'success');
   }
   d = openDialog({ id: 'cm-send', cls: 'cm-dialog', title: localized('Review comments before sending'), modal: true,
     hasDraft: () => overall.value !== initialOverall || agent !== initialAgent,

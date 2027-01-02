@@ -8,7 +8,7 @@ A mind map can become an interactive story, a simulation, a tool designed just f
 
 The videos play here as animated pictures. To pause them or see them larger, open the [gallery on the guide site](https://aimjam.github.io/ai-mind-map-jam/gallery.html).
 
-**Videos:** [From a mind map to a movie](#from-a-mind-map-to-a-movie) · [Think out loud with your AI](#think-out-loud-with-your-ai) · [Any AI can become your AI](#any-ai-can-become-your-ai) · [Comment on several nodes, send them together](#comment-on-several-nodes-send-them-together) · [See what the AI changed, and take it back](#see-what-the-ai-changed-and-take-it-back) · [Ask for a feature, and the app gets it](#ask-for-a-feature-and-the-app-gets-it) · [Several AIs at the same time](#several-ais-at-the-same-time) · [Lock what must not change](#lock-what-must-not-change) · [Point at a button to change it](#point-at-a-button-to-change-it) · [Turn your notes into a map](#turn-your-notes-into-a-map) · [Settle a question, keep the answer](#settle-a-question-keep-the-answer) · [Diagrams that follow your nodes](#diagrams-that-follow-your-nodes) · [One map, three views](#one-map-three-views) · [Filter and arrange without moving anything](#filter-and-arrange-without-moving-anything) · [Build a map without the mouse](#build-a-map-without-the-mouse)
+**Videos:** [From a mind map to a movie](#from-a-mind-map-to-a-movie) · [Think out loud with your AI](#think-out-loud-with-your-ai) · [Any AI can become your AI](#any-ai-can-become-your-ai) · [Let your AI interview you](#let-your-ai-interview-you) · [Comment on several nodes, send them together](#comment-on-several-nodes-send-them-together) · [See what the AI changed, and take it back](#see-what-the-ai-changed-and-take-it-back) · [Ask for a feature, and the app gets it](#ask-for-a-feature-and-the-app-gets-it) · [Several AIs at the same time](#several-ais-at-the-same-time) · [Lock what must not change](#lock-what-must-not-change) · [Point at a button to change it](#point-at-a-button-to-change-it) · [Turn your notes into a map](#turn-your-notes-into-a-map) · [Settle a question, keep the answer](#settle-a-question-keep-the-answer) · [Diagrams that follow your nodes](#diagrams-that-follow-your-nodes) · [One map, three views](#one-map-three-views) · [Filter and arrange without moving anything](#filter-and-arrange-without-moving-anything) · [Build a map without the mouse](#build-a-map-without-the-mouse)
 
 **Pictures:** [Work with your AI](#work-with-your-ai) · [See the same map your way](#see-the-same-map-your-way) · [Nodes that hold more than text](#nodes-that-hold-more-than-text) · [Everyday tools](#everyday-tools)
 
@@ -33,6 +33,14 @@ While you work, your AIs note small things in a personal map. Here, a missing ca
 You don’t have to set anything up. Your AI makes the map when it learns something worth keeping, and you can read, correct, or delete it. The notes and answers are real but shortened, and they are replayed here. The café is invented, and an AI can still miss something.
 
 ![Claude notes small things in the personal map: a missing cable, missing screws, and solder that ran out. They move below one insight about missing supplies. Codex is then asked about a drop-off service, and its answer follows what the user values](gallery/personal-map.gif)
+
+## Let your AI interview you
+
+You have a wish, but no words for it yet? Your AI asks one question at a time, with answers to choose from, or you write your own. At the end it sums up what you said, and nothing goes into your map until you decide.
+
+To try it, press the blue speech bubble with a question mark above a node. You can stop at any time and go on later, also with another AI.
+
+![Claude asks what a grandmother enjoys most, and the answers are chosen or typed in a window. It sums them up as a gift, and after the decision four new nodes appear on the map](gallery/ai-hearing.gif)
 
 ## Comment on several nodes, send them together
 
@@ -172,6 +180,6 @@ Tab adds a child and Enter adds a sibling. Undo and redo cover every step.
 
 ---
 
-All pictures and videos show the real app with Claude Code as the AI, and Codex in some videos. The voice conversation is re-enacted, including what the AI panel shows. In the video about the personal map, the AI panel replays real answers. Most were made with version 0.1.1, so details of the screen can differ. The maps, names, and notes are invented. In the videos, the time spent waiting for the AI is shortened.
+All pictures and videos show the real app with Claude Code as the AI, and Codex in some videos. The voice conversation is re-enacted, including what the AI panel shows. In the video about the personal map, the AI panel replays real answers. They were made with versions 0.2.4 to 0.2.6, so details of the screen can differ. The maps, names, and notes are invented. In the videos, the time spent waiting for the AI is shortened.
 
 [Back to the README](../README.md)

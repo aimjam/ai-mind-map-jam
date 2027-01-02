@@ -150,7 +150,7 @@ export default function (api) {
   // api.leftTab({ id: 'my-tab', label: t('My tab'), after: 'groups', render: (redraw) => [h('p', {}, '…')] });
 
   // 13) Add to fixed places of the app (used by plugins/comments/)
-  // api.nodeButton({ id, label, title, name: t('Do something'), run: (anchor, node) => {} }); // small button above nodes
+  // api.nodeButton({ id, label, title, name: t('Do something'), run: (anchor, node) => {} }); // small button above nodes (label: text, an element such as an SVG icon, or a list of both)
   //   The Display tab lists it as name (title if omitted) with a switch. setting: 'btnX' chooses the key in ui.display.
   // api.targetAction({ id, button: (target) => element, below: (target) => element }); // rows of groups, tags, and references (target = { kind, id })
   // api.key({ id, keys: ['@'], run: (e) => {} });                // keys on the map
@@ -287,6 +287,7 @@ export default function (ctx) {
 | `refs/` | References | Files and folders linked to the map: References tab in the left panel, the AI tools list_refs / read_ref / add_ref / update_ref / move_ref / remove_ref (called by their own names), map.refs of get_state, and the state attached for AI agents (list of references and contents of README references, left out after the first time in a session if unchanged) |
 | `explorer/` | Files view | Lists the files related to the map (references, links on nodes, internal files), including subfolders, with search, filters, and preview. AI tool scan_files (server.js). Example of filterTarget |
 | `share/` | Import from GitHub | Shows the maps and text-only skills shared in a public GitHub repository, and imports the ones the user chooses. logic.js makes them harmless (tests in test/unit/share.test.mjs), judge.js checks skills with an AI without tools, and server.js holds the state that the window and the AI in the terminal operate together. Off by default; needs permissions |
+| `hearing/` | AI Hearing | An AI in the AI panel interviews the user about a node, with choices in a window, and applies the result with the ordinary tools. server.js keeps each conversation in the data folder (maps/<map name>.data/hearing/), logic.js limits what the AI receives (tests in test/unit/hearing.test.mjs), and window.js is the window |
 | `memory/` | Memory layers | Moves unused branches to the deep layer (maps/<map name>.data/deep/) and keeps the surface light without deleting anything. Tag `記憶`, tidying, Memory tab, originals of knowledge, and the AI tools memory_status / memory_sink / memory_surface / memory_gather / deep_search / deep_read (server.js). Decisions shared by the screen and the server are in logic.js |
 | `personal/` | Personal map | One ordinary map (settings.home) that AIs keep for each other about where the work stands. Gives every AI the part about its work map at the start (api.context with everyAI), tells which statements may be outdated, searches by several wordings (personal_read, called by its own name; logic.js), and stops AIs that copy it into another map (api.guard). On the screen: a button that asks AI to rearrange it, and buttons that open originals. On by default |
 | `similar/` | Similar nodes | Finds nodes with similar contents (similar_nodes in server.js, a section in the metadata panel, and the context menu) |

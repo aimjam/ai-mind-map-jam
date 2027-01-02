@@ -25,7 +25,10 @@ const same = (a, b) => String(a ?? '').replace(/\r\n?/g, '\n') === String(b ?? '
  */
 export async function saveField(o) {
   const attrs = o.attrs || S.index.get(o.id)?.node.meta?.attrs || {};
-  const update = { id: o.id, [o.field]: o.value, expect: { [o.field]: o.original } };
+  const patch = o.patch && o.field === 'note' && !String(o.value ?? '').trim()
+    ? Object.fromEntries(Object.entries(o.patch).filter(([k, v]) => !(k === 'notePinned' && v)))
+    : o.patch;
+  const update = { id: o.id, [o.field]: o.value, ...(patch || {}), expect: { [o.field]: o.original } };
   const extra = o.extra?.(o.value, attrs) || [];
   const [tool, args] = extra.length ? ['batch', { map: o.map, ops: [{ tool: 'update_node', args: update }, ...extra] }] : ['update_node', { map: o.map, ...update }];
   try { await call(tool, args); } catch (err) {

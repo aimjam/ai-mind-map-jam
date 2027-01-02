@@ -9,6 +9,7 @@
 // button that ends the mode, and in the terminal.
 import { S, h, select } from '/app/core.js';
 import { pickerOpen } from '/app/pickers.js';
+import { icon } from '/app/icons.js';
 import { textSources } from '/app/textplace.js';
 import { oneLine } from '/shared/model.js';
 import { openComments } from './pickers.js';
@@ -83,7 +84,7 @@ function onMove(e) {
     const t = target instanceof Element && !target.closest(PASS) ? resolve(target) : null;
     setHover(t?.el || null);
     if (!t) { tip.classList.add('hidden'); return; }
-    tip.textContent = '💬 ' + (t.kind === 'node' ? localized('Node “{name}”', { name: oneLine(S.index.get(t.id)?.node.text || '', 24) }) : t.kind === 'ui' ? t.id : t.name);
+    tip.replaceChildren(icon('comment'), ' ' + (t.kind === 'node' ? localized('Node “{name}”', { name: oneLine(S.index.get(t.id)?.node.text || '', 24) }) : t.kind === 'ui' ? t.id : t.name));
     tip.classList.remove('hidden');
     tip.style.left = Math.min(x + 14, innerWidth - tip.offsetWidth - 8) + 'px';
     tip.style.top = Math.min(y + 18, innerHeight - tip.offsetHeight - 8) + 'px';

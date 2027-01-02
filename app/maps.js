@@ -5,6 +5,7 @@
 // Deleted maps stay in backups/ and can be restored from the list of deleted maps here, or by an AI with
 // list_deleted_maps and restore_map.
 import { S, on, act, call, h, notify, copyText, fmtDate, actorLabel } from '/app/core.js';
+import { icon } from '/app/icons.js';
 import { sizeText as size } from '/app/filelist.js';
 import { inlineInput } from '/app/inline.js';
 import { openNewMap } from '/app/newmap.js';
@@ -154,7 +155,7 @@ export function openMapManager() {
             h('span', { class: 'mm-file' }, m.name + '.json')),
           extensions.check(m),
           m.error ? h('div', { class: 'ref-warn' }, '⚠ ' + localized('Could not load: {error}', { error: m.error })) : null),
-        h('span', { class: 'muted mm-stat' }, m.error ? '' : [localized('Nodes {count}', { count: m.nodes }), m.groups ? localized('Groups {count}', { count: m.groups }) : '', m.refs ? localized('References {count}', { count: m.refs }) : '', m.comments ? `💬 ${m.comments}` : ''].filter(Boolean).join(' · ')),
+        h('span', { class: 'muted mm-stat' }, m.error ? '' : [localized('Nodes {count}', { count: m.nodes }), m.groups ? localized('Groups {count}', { count: m.groups }) : '', m.refs ? localized('References {count}', { count: m.refs }) : '', ].filter(Boolean).join(' · '), !m.error && m.comments ? [' · ', icon('comment'), ' ' + m.comments] : null),
         h('span', { class: 'muted mm-stat', title: size(m.size) }, fmtDate(m.updatedAt)),
         h('div', { class: 'mm-btns' },
           // Upper row: renaming (text buttons)

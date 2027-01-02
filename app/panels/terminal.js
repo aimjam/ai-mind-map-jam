@@ -77,7 +77,7 @@ function create(agent) {
   const fit = new window.FitAddon.FitAddon();
   term.loadAddon(fit);
   term.open(el);
-  const t = { term, fit, el, started: false, exited: false };
+  const t = { term, fit, el, started: false, exited: false, startedAt: 0, lastDataAt: 0, outputCount: 0, bracketedAt: 0 };
   term.onData((data) => {
     if (t.exited) { if (data === '\r') start(agent, true); return; }
     if (aiAway(agent) && !pasting) return; // Prevents automatic replies to terminal queries from arriving once per window
@@ -96,9 +96,10 @@ function create(agent) {
 
 function start(agent, restart = false) {
   const t = terms.get(agent) || create(agent);
-  if (restart) { t.term.reset(); t.exited = false; t.started = false; }
+  if (restart) { t.term.reset(); t.exited = false; t.started = false; t.startedAt = 0; t.lastDataAt = 0; t.outputCount = 0; t.bracketedAt = 0; }
   if (t.started) return;
   t.started = true;
+  t.startedAt = Date.now();
   const see = shown(agent);
   if (see) { try { t.fit.fit(); lastSize = { cols: t.term.cols, rows: t.term.rows }; } catch { /* Hidden */ } }
   else if (lastSize && !aiAway(agent)) t.term.resize(lastSize.cols, lastSize.rows);
@@ -122,7 +123,10 @@ function showEnd(t, hint) {
   t.term.write(`\r\n\x1b[33m[${localized('Session ended{hint}', { hint: hint ? ': ' + hint : '' })}]\x1b[0m\r\n\x1b[90m${localized('Press Enter to restart.')}\x1b[0m\r\n`);
 }
 
+/** focus: move the keys to the terminal. While keepFocus is set, they stay where the user is */
+let keepFocus = false;
 function show(agent) {
+  const focus = !keepFocus;
   const seat = ownSeats().find((s) => s.id === agent);
   if (!seat && !IS_AI) {
     // The saved AI is gone. Use the first one, and update the state too, so that the buttons refer to the right AI
@@ -134,7 +138,7 @@ function show(agent) {
   if (!agent || (IS_AI && !seat) || aiAway(agent)) return;
   const t = terms.get(agent) || create(agent);
   t.el.classList.add('on');
-  requestAnimationFrame(() => { fitNow(agent); if (!t.exited) start(agent); t.term.focus(); });
+  requestAnimationFrame(() => { fitNow(agent); if (!t.exited) start(agent); if (focus) t.term.focus(); });
 }
 const pick = (id) => { if (id !== S.ui.agent) setUI({ agent: id }, { type: 'agent', agent: id }); show(id); };
 
@@ -142,8 +146,9 @@ const pick = (id) => { if (id !== S.ui.agent) setUI({ agent: id }, { type: 'agen
 function drawList() {
   const id = current(), own = ownSeats();
   if (!IS_AI) {
+    const working = S.seats.filter((s) => s.busy).length;
     listEl.replaceChildren(...seatRows(id, pick));
-    countEl.replaceChildren(h('b', {}, tn('{count} AIs', S.seats.length)), ' ', h('span', { class: 'muted' }, S.seats.some((s) => s.busy) ? localized('({count} working)', { count: S.seats.filter((s) => s.busy).length }) : ''), lockCountButton() || '');
+    countEl.replaceChildren(h('b', {}, tn('{count} AIs', S.seats.length)), ' ', h('span', { class: 'muted' }, working ? localized('({count} working)', { count: working }) : ''), lockCountButton() || '');
   } else {
     const seat = own.find((s) => s.id === id);
     countEl.replaceChildren(h('b', {}, seatName(id)));
@@ -173,16 +178,69 @@ export function chooseAgent(kind) {
 export const agentReady = (agent) => { const t = terms.get(seatOf(agent)?.id); return !!t && t.started && !t.exited; };
 
 /**
+ * Whether the AI shows a question with choices, such as whether to trust a folder or allow a command (the last lines name
+ * the keys, such as "Enter to confirm · Esc to cancel" or "enter continue · esc back"), or a list of other tasks
+ * ("enter open"). Enter would answer or open it in place of the user, so nothing may be sent meanwhile.
+ */
+function asksUser(t) {
+  const buffer = t.term.buffer.active, lines = [];
+  for (let i = t.term.rows - 1; i >= 0 && lines.length < 6; i--) {
+    const line = buffer.getLine(buffer.baseY + i)?.translateToString(true).trim();
+    if (line) lines.unshift(line);
+  }
+  return /\b(enter|esc)( to)? (confirm|select|continue|submit|open|cancel|exit|quit|back|go back)\b/i.test(lines.join(' ').replace(/\s+/g, ' '));
+}
+export const agentAsks = (agent) => agentReady(agent) && asksUser(terms.get(seatOf(agent).id));
+
+/**
+ * Wait until an AI terminal is actually ready to accept bracketed paste and Enter.
+ * For newly spawned CLIs (fresh: true), waits for bracketed paste mode (?2004h) followed by brief output quietness,
+ * falling back for CLIs that do not enable bracketed paste mode.
+ * While the AI asks the user something, wait for the answer without a time limit. onAsk(true) is called when that begins, and onAsk(false) after the answer.
+ */
+export async function waitForAgentReady(agent, { fresh = false, timeoutMs = 25000, quietMs = 1500, isAborted = () => false, onAsk = () => {} } = {}) {
+  let deadline = Date.now() + timeoutMs, asked = 0, asking = false;
+  while (true) {
+    if (isAborted()) return { ok: false, aborted: true };
+    const seat = seatOf(agent);
+    if (!seat) return { ok: false, exited: true };
+    const t = terms.get(seat.id);
+    if (t?.exited) return { ok: false, exited: true };
+    const now = Date.now();
+    const asks = !!t?.started && asksUser(t);
+    if (asks !== asking) onAsk(asking = asks);
+    if (asks) {
+      asked = now; deadline = now + timeoutMs; t.bracketedAt = 0;
+    } else if (t && t.started && now - asked >= 5000) { // After an answer, the AI first goes on starting, and may be silent meanwhile
+      if (t.term.modes.bracketedPasteMode && !t.bracketedAt) t.bracketedAt = now;
+      if (fresh) {
+        if (t.term.modes.bracketedPasteMode && (now - t.lastDataAt >= quietMs || now - t.bracketedAt >= 4000)) {
+          return { ok: true };
+        }
+        if (now - t.startedAt >= 8000 && t.outputCount > 0 && now - t.lastDataAt >= 2500) {
+          return { ok: true };
+        }
+      } else if (t.term.modes.bracketedPasteMode || now - t.startedAt >= 1500) {
+        return { ok: true };
+      }
+    }
+    if (now >= deadline) return { ok: false, timeout: true };
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+}
+
+/**
  * Paste text with several lines into the AI input. submit: true also sends Enter.
  * Plain line breaks would submit each line, so use bracketed paste, which the CLI recognizes as a paste.
  * If the CLI does not support it, send the text as one line.
+ * focus: false leaves the keys in the window that sends, and shows no notice, because that window tells the state.
  */
 /** AI that receives requests sent without a dialog (the one chosen in the list, except a shell), or undefined */
 export function defaultAgent() {
   const own = ownSeats().filter((s) => !isShell(s.kind));
   return (own.find((s) => s.id === S.ui.agent) || own[0])?.id;
 }
-export function pasteToAgent(agent, text, { submit = false } = {}) {
+export function pasteToAgent(agent, text, { submit = false, focus = true } = {}) {
   // Text leaves for the AI here, so always remove control characters such as ESC. An end-of-paste sequence (ESC[201~)
   // in the data
   // would end the paste, and the rest would arrive as typed keys and be submitted at each line break (stripControls
@@ -194,7 +252,8 @@ export function pasteToAgent(agent, text, { submit = false } = {}) {
   agent = seat.id;
   const t = terms.get(agent);
   if (!agentReady(agent)) return { ok: false, reason: localized('Choose {agent} in the list of AIs to start it before sending.', { agent: seatName(agent) }) };
-  if (agent !== S.ui.agent) { setUI({ agent }, { type: 'agent', agent }); show(agent); }
+  if (asksUser(t)) return { ok: false, reason: localized('{agent} is waiting for your answer in the AI panel. Answer it there, and then send again.', { agent: seatName(agent) }) };
+  if (agent !== S.ui.agent) { keepFocus = !focus; try { setUI({ agent }, { type: 'agent', agent }); show(agent); } finally { keepFocus = false; } }
   const windowsCodex = S.platform === 'win32' && seat.kind === 'codex';
   const input = (data) => send({ type: 'pty', op: 'input', agent, data });
   if (t.term.modes.bracketedPasteMode) {
@@ -204,15 +263,16 @@ export function pasteToAgent(agent, text, { submit = false } = {}) {
     else { pasting = true; try { t.term.paste(text); } finally { pasting = false; } }
   } else input(text.replace(/\s*\n+\s*/g, ' / ').replace(/\t/g, '  '));
   if (submit) setTimeout(() => {
-    if (t.exited) return;
+    if (t.exited || asksUser(t)) return;
     // In Codex on Windows, send → to finish processing the paste, then Enter.
     // Enter alone can be taken as another line break of the paste.
     const right = t.term.modes.applicationCursorKeysMode ? '\x1bOC' : '\x1b[C';
     input(windowsCodex ? right + '\r' : '\r');
-  }, 400);
+  }, 600);
   // Sending also works while the terminal is hidden, because the AI keeps running. The AI button in the toolbar shows
   // its reply.
   // When only filling in the input, show the terminal, because the user continues typing.
+  if (!focus) return { ok: true };
   if (aiAway(agent)) notify(submit ? localized('Sent to AI (it is in another window)') : localized('Inserted in the AI prompt in the other window. Continue there.'), 'success');
   else if (S.ui.aiOpen === false && submit) notify(localized('Sent to {agent}. Open AI in the toolbar to view the reply.', { agent: seatName(agent) }), 'success');
   else { if (S.ui.aiOpen === false) setUI({ aiOpen: true }); setTimeout(() => { fitNow(agent); t.term.focus(); }, 50); }
@@ -264,8 +324,8 @@ export function mountTerminal(el) {
   on('pty', (m) => {
     const t = terms.get(m.agent);
     if (!t) return;
-    if (m.op === 'data') t.term.write(m.data);
-    else if (m.op === 'replay') replay(t.term, m.data);
+    if (m.op === 'data') { t.lastDataAt = Date.now(); t.outputCount += 1; t.term.write(m.data); }
+    else if (m.op === 'replay') { t.lastDataAt = Date.now(); t.outputCount += 1; replay(t.term, m.data); }
     else if (m.op === 'exit') showEnd(t, m.text ? unpackText(m.text) : m.hint);
   });
   // After an AI returned from another window, draw it again at the width of this window (meanwhile the output was

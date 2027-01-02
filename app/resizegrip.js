@@ -27,12 +27,13 @@ export function resizeGrip(target, { zoom = () => 1, minW = 120, minH = 32, insi
     if (ev.button !== 0) return;
     ev.stopPropagation(); ev.preventDefault();
     onStart?.();
+    // Something that is already smaller than the limits must not jump to them
     const z = zoom() || 1, x0 = ev.clientX, y0 = ev.clientY, w0 = target.offsetWidth, h0 = target.offsetHeight;
     try { g.setPointerCapture(ev.pointerId); } catch { /* Works even without the capture */ }
     g.classList.add('on');
     const move = (m) => {
-      target.style.width = Math.max(minW, Math.round(w0 + (m.clientX - x0) / z)) + 'px';
-      target.style.height = Math.max(minH, Math.round(h0 + (m.clientY - y0) / z)) + 'px';
+      target.style.width = Math.max(Math.min(minW, w0), Math.round(w0 + (m.clientX - x0) / z)) + 'px';
+      target.style.height = Math.max(Math.min(minH, h0), Math.round(h0 + (m.clientY - y0) / z)) + 'px';
       if (!inside) {
         target.style.maxWidth = target.style.maxHeight = 'none';
         place();

@@ -13,6 +13,7 @@ This is the real app, with Claude Code running on the right. The time spent wait
 - **Just say “expand this.”** The AI knows which node you selected and what you just did, so you do not have to describe where to look.
 - **AI edits work like your own.** They appear on the same map, Ctrl+Z undoes them, and the history shows who changed what and when.
 - **Comment, then send.** Leave comments on nodes, tags, files, or even buttons on the screen, mark each one Ask, Edit, or Check, and send them together. Your words are kept apart from the map’s contents.
+- **Let the AI ask you.** If you have a wish but no words for it yet, AI Hearing interviews you about a node, one question at a time, with answers to choose from. You decide at the end what goes into the map.
 - **Several AIs, one map.** Run Claude Code and Codex side by side, each with its own task. Lock the parts that must stay as they are.
 - **The app can change, too.** Ask for “turn nodes red when the due date is near,” and the AI edits the app’s own code. If it does not work out, go back through the history.
 - **Free in price, in limits, and in shape.** There is no paid tier, account, or AI credit. The MIT license lets you turn it into the mind map that fits you. Your AI service has its own charges.
@@ -28,20 +29,20 @@ Maps are saved on your computer. When you ask an AI for help, the content it nee
 <td colspan="2" valign="top"><img src="https://github.com/aimjam/ai-mind-map-jam/raw/main/docs/gallery/voice-talk.gif" alt="You talk with Codex in the AI panel. While it speaks, it takes a node off the map, moves another to a different branch, and rewrites two questions as suggestions"><br><b>Think out loud with your AI</b><br>Talk with Codex in the AI panel and watch the map while it works. Voice is a feature of Codex CLI. This conversation is re-enacted.</td>
 </tr>
 <tr>
+<td width="50%" valign="top"><img src="https://github.com/aimjam/ai-mind-map-jam/raw/main/docs/gallery/ai-hearing.gif" alt="Claude asks what a grandmother enjoys most, one question at a time, and turns the answers into a gift and four new nodes"><br><b>Let your AI interview you</b><br>No words for it yet? The AI asks, you choose or write, and nothing goes into the map until you decide.</td>
 <td width="50%" valign="top"><img src="https://github.com/aimjam/ai-mind-map-jam/raw/main/docs/gallery/comment-together.gif" alt="Three comments on a launch plan are sent together, and the AI edits two nodes and answers one question"><br><b>Comment on several nodes, send them together</b><br>The AI edits where you said Edit, and only answers where you said Ask.</td>
-<td width="50%" valign="top"><img src="https://github.com/aimjam/ai-mind-map-jam/raw/main/docs/gallery/change-the-app.gif" alt="Claude Code is asked to show the days left on nodes, and labels such as 9 days left appear on the map"><br><b>Ask for a feature, and the app gets it</b><br>Claude Code writes the extension. There is no build step.</td>
 </tr>
 <tr>
+<td width="50%" valign="top"><img src="https://github.com/aimjam/ai-mind-map-jam/raw/main/docs/gallery/change-the-app.gif" alt="Claude Code is asked to show the days left on nodes, and labels such as 9 days left appear on the map"><br><b>Ask for a feature, and the app gets it</b><br>Claude Code writes the extension. There is no build step.</td>
 <td width="50%" valign="top"><img src="https://github.com/aimjam/ai-mind-map-jam/raw/main/docs/gallery/notes-to-map.gif" alt="Notes about e-bikes are linked to an empty map, and the AI turns them into a map with four branches"><br><b>Turn your notes into a map</b><br>The AI follows your rules file, reads your notes, and builds the map.</td>
-<td width="50%" valign="top"><img src="https://github.com/aimjam/ai-mind-map-jam/raw/main/docs/gallery/live-diagram.gif" alt="A node is added beside a flowchart, and the flowchart gains a box"><br><b>Diagrams that follow your nodes</b><br>The flowchart is drawn from ordinary nodes and changes with them.</td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="https://github.com/aimjam/ai-mind-map-jam/raw/main/docs/gallery/several-ais.gif" alt="Codex is added beside Claude, each gets a task, and new nodes appear in two branches of the same map"><br><b>Several AIs at the same time</b><br>Give each one its own task. There is no need to wait.</td>
-<td width="50%" valign="top"><img src="https://github.com/aimjam/ai-mind-map-jam/raw/main/docs/gallery/lock-a-branch.gif" alt="A branch is locked. The AI then adds emojis to the tasks of all other branches and leaves the locked one alone"><br><b>Lock what must not change</b><br>AIs can read a locked branch, but not change it.</td>
+<td width="50%" valign="top"><img src="https://github.com/aimjam/ai-mind-map-jam/raw/main/docs/gallery/live-diagram.gif" alt="A node is added beside a flowchart, and the flowchart gains a box"><br><b>Diagrams that follow your nodes</b><br>The flowchart is drawn from ordinary nodes and changes with them.</td>
 </tr>
 </table>
 
-**[See the gallery: 15 videos and 22 pictures](https://github.com/aimjam/ai-mind-map-jam/blob/main/docs/GALLERY.md)** of undoing the AI’s edits, table and outline views, Gantt charts, formulas, themes, and more.
+**[See the gallery: 16 videos and 22 pictures](https://github.com/aimjam/ai-mind-map-jam/blob/main/docs/GALLERY.md)** of undoing the AI’s edits, locking a branch, table and outline views, Gantt charts, formulas, themes, and more.
 
 ## Any AI can become your AI
 
@@ -126,6 +127,12 @@ Ctrl+Z undoes the last change to the map, whoever made it, and tells you whose i
 
 Select a node and press @ to draft a comment. You can also draft comments on groups, tags, references, or individual controls. Review the drafts with **Send comments** and choose the recipient before sending. Use **Insert without sending** to review the request again in the AI prompt. Ctrl+Z restores sent drafts. The app preserves the text you wrote when you switch display languages.
 
+## AI Hearing
+
+Hover over a node and press the blue speech bubble with a question mark, or open the context menu. Your AI then interviews you in a window, one question at a time, with answers to choose from. You can always write your own, and you can add a theme before you start. At the end, the AI sums up what you said and asks what to do with it. Nothing goes into the map before you decide.
+
+You can close the window and go on later, also with another AI. Each hearing is saved with the map, so you can read it again. The questions and answers go through your AI service and count toward its usage.
+
 ## Branch filters
 
 Open ▽ beside a node to filter its descendants. With Branch analysis enabled, click a tag value to filter the branch and see matching counts. Press / with multiple nodes selected to filter their branches together.
@@ -162,6 +169,8 @@ codex mcp add mindmap -- node "<app folder>/server/mcp.js"
 ```
 
 Codex works in the same way then, but the list of AIs shows it as an AI outside the app.
+
+The AI panel starts Codex with `--no-daemon`, so that the app can tell which AI is working. If Codex stops with a message about an unexpected argument, update Codex, or remove `--no-daemon` from `config.json`.
 
 Antigravity keeps its MCP settings for the whole user account, not for each folder. Run this once in the app folder, and check it with `agy mcp list`. `agy mcp remove mindmap` removes it again.
 

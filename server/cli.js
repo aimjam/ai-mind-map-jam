@@ -38,6 +38,8 @@ const actor = process.env.MINDMAP_ACTOR || 'ai:cli';
 const hookActor = process.env.MINDMAP_ACTOR || 'ai:claude';
 /** The AI whose hook runs, so that the app finds its seat (server/seats.js). */
 const hookOf = (hook) => ({ hook: true, session: hook.session_id || aiSession.session, parent: aiSession.parent });
+/** The state as the AI in this terminal or session has it: its work map, and the nodes selected when the user asked it */
+const stateFor = ({ session, parent }, more = {}) => getJSON('/api/state?' + new URLSearchParams({ ...more, actor: process.env.MINDMAP_ACTOR || '', session: session || '', parent: parent || '' }));
 const print = (v) => console.log(typeof v === 'string' ? v : JSON.stringify(v, null, 2));
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -59,7 +61,7 @@ async function readHookInput() {
 async function context() {
   const hook = await readHookInput();
   const me = hookOf(hook);
-  const s = await getJSON('/api/state?' + new URLSearchParams({ events: 12, ask: 1, actor: process.env.MINDMAP_ACTOR || '', session: me.session || '', parent: me.parent || '' }));
+  const s = await stateFor(me, { events: 12, ask: 1 });
   const L = [];
   if (s.map) L.push(esc(localized('Open map: {name} ({nodes} nodes, {groups} groups)', { name: s.map.name, nodes: s.map.nodeCount, groups: s.map.groups?.length || 0 })));
   // Only if this AI has an assigned map, or if others are at work. A single AI gets no extra lines
@@ -119,7 +121,7 @@ async function backupHook() {
 }
 
 try {
-  if (cmd === 'state') await printState(await getJSON('/api/state'), null);
+  if (cmd === 'state') await printState(await stateFor(aiSession), null);
   else if (cmd === 'context') await context();
   else if (cmd === 'context-reset') { const hook = await readHookInput(); if (hook.session_id) await callTool('plugin_context', { session: hook.session_id, reset: true }, hookActor, hookOf(hook)); }
   else if (cmd === 'backup-hook') await backupHook();

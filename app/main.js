@@ -6,6 +6,7 @@ import * as actions from '/app/actions.js';
 import '/app/selectmenu.js'; // Lists of select fields in the app's own style, everywhere
 import '/app/layouts/tree.js';
 import { exportSVG, MAP_MIN_ZOOM, MAP_MAX_ZOOM, setMapZoom } from '/app/views/mapview.js';
+import { shownZoom } from '/app/viewzoom.js';
 import { openTagPicker } from '/app/pickers.js';
 import '/app/views/outline.js';
 import '/app/views/table.js';
@@ -26,6 +27,7 @@ const { t: localized } = textFor(import.meta.url);
 const toolbarLabels = {
   tags: localized('Show tags'),
   notes: localized('Show notes'),
+  notesAll: localized('Show all notes'),
   links: localized('Show links'),
   btnAll: localized('Show buttons'),
 };
@@ -106,9 +108,9 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if
 // ---------- Toolbar ----------
 const ZOOM_FACTOR = 1.1;
 let toolbarZoomInput = null;
-function updateToolbarZoom(zoom = S.ui.viewport?.zoom ?? 1) {
+function updateToolbarZoom(zoom) {
   if (toolbarZoomInput && !toolbarZoomInput.hasAttribute('data-draft')) {
-    toolbarZoomInput.value = String(Math.round(zoom * 1000) / 10);
+    toolbarZoomInput.value = String(Math.round(shownZoom(zoom) * 1000) / 10);
   }
 }
 on('map-zoom', updateToolbarZoom);
@@ -123,7 +125,7 @@ function applyToolbarZoom(percent) {
 function stepToolbarZoom(direction) {
   if (!toolbarZoomInput) return;
   const draft = toolbarZoomInput.hasAttribute('data-draft') ? toolbarZoomInput.valueAsNumber : NaN;
-  const percent = Number.isFinite(draft) ? draft : (S.ui.viewport?.zoom ?? 1) * 100;
+  const percent = Number.isFinite(draft) ? draft : shownZoom() * 100;
   applyToolbarZoom(direction > 0 ? percent * ZOOM_FACTOR : percent / ZOOM_FACTOR);
 }
 
@@ -158,7 +160,7 @@ function toolbarZoomControl() {
     },
   });
   const control = h('label', { class: 'map-zoom',
-    title: localized('Hold Ctrl and scroll over the map to zoom.\nOn the background, you can also hold either mouse button and scroll.\nIn this field, use ↑, ↓ or scroll to change zoom by a factor of {factor}.\nEnter a number between {min}% and {max}% and press Enter.', { factor: ZOOM_FACTOR, min, max }),
+    title: localized('Hold Ctrl and scroll over the view to zoom.\nOn the map background, you can also hold either mouse button and scroll.\nIn this field, use ↑, ↓ or scroll to change zoom by a factor of {factor}.\nEnter a number between {min}% and {max}% and press Enter.', { factor: ZOOM_FACTOR, min, max }),
   }, localized('Zoom'), input, '%');
   control.addEventListener('wheel', (e) => {
     if (!e.deltaY) return;
@@ -213,14 +215,28 @@ function renderToolbar() {
     btn(localized('Expand'), localized('Expand all branches'), () => foldAll(false)),
     btn(localized('Collapse'), localized('Collapse branches below level 2'), () => foldAll(true)),
     viewId === 'map' ? btn(localized('Fit'), localized('Zoom to fit the entire map'), () => views.get('map').fit(), '', 'Home') : null,
-    viewId === 'map' ? toolbarZoomControl() : null,
+    ['map', 'outline', 'table'].includes(viewId) ? toolbarZoomControl() : null,
     viewId === 'map' && !IS_VIEW ? btn(localized('Balance'), localized('Balance branches on both sides and fit the map'), async () => { await act('balance_sides'); views.get('map').fit(); }) : null,
     // Display settings are on the Display tab of the left panel (app/panels/display.js). This button opens and closes
     // it.
     viewId === 'map' ? btn(localized('Display'), localized('Open display settings for text, node width, node buttons, and background'), () => setUI(S.ui.leftOpen && S.ui.leftTab === 'display' ? { leftOpen: false } : { leftOpen: true, leftTab: 'display' }), S.ui.leftOpen && S.ui.leftTab === 'display' ? 'on' : '') : null,
-    // Show or hide tags (including icon tags), notes, links, and the buttons above nodes (map only). Lit means shown.
-    ['map', 'outline'].includes(viewId) ? ['tags', 'notes', 'links', ...(viewId === 'map' ? ['btnAll'] : [])].map((k) => {
-      const off = core.displaySettings()[k] === false;
+    // Show or hide tags (including icon tags), notes, all notes, links, and the buttons above nodes (map only). Lit means shown.
+    ['map', 'outline', 'table'].includes(viewId) ? (viewId === 'table' ? ['notes', 'notesAll'] : ['tags', 'notes', 'notesAll', 'links', ...(viewId === 'map' ? ['btnAll'] : [])]).map((k) => {
+      const ds = core.displaySettings();
+      if (k === 'notesAll') {
+        const on = ds.notes !== false && !!ds.notesAll;
+        const b = btn(toolbarLabels[k], on ? localized('Return to showing only pinned notes') : localized('Show all notes without changing pin settings'),
+          () => {
+            const cur = core.displaySettings();
+            const next = !(cur.notes !== false && !!cur.notesAll);
+            document.querySelector('.disp-hint[data-kind="notes"]')?.remove();
+            const patch = { ...cur, notesAll: next, ...(next && cur.notes === false ? { notes: true } : {}) };
+            setUI({ display: patch }, { type: 'display', notesAll: next, ...(next && cur.notes === false ? { notes: true } : {}) });
+          }, on ? 'on' : '');
+        b.dataset.disp = k;
+        return b;
+      }
+      const off = ds[k] === false;
       const b = btn(toolbarLabels[k], (off ? localized('Show {items} on nodes') : localized('Hide {items} on nodes')).with({ items: toolbarWhatLabels[k] }),
         () => { document.querySelector(`.disp-hint[data-kind="${k}"]`)?.remove(); setUI({ display: { ...core.displaySettings(), [k]: off } }, { type: 'display', [k]: off }); }, off ? '' : 'on');
       b.dataset.disp = k; // The hint for hidden changes (showHiddenHint in app/core.js) appears beside this button
@@ -344,6 +360,7 @@ on('ui', (p) => {
   if (!p || ['map', 'view', 'layout', 'leftOpen', 'leftTab', 'inspectorOpen', 'aiOpen', 'language'].some((k) => k in p)) { renderToolbar(); applyPanels(); }
   else if ('display' in p) renderToolbar(); // Toggles for tags, notes, links, and buttons, and the theme
   if (!p || 'display' in p) applyTheme();
+  if (!p || 'viewport' in p || 'view' in p) updateToolbarZoom();
   if (!p || 'view' in p || 'language' in p) showView();
   if (!p || 'language' in p) renderStatus();
   if (!p || 'map' in p || 'language' in p) setTitle();

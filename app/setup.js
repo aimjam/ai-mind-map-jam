@@ -3,6 +3,7 @@
 // [[ask: label | request]] a button that asks the AI.
 // The window opens by itself until the user has answered once, and later from the Display tab.
 import { S, h, on, call, setUI, notify, displaySettings, THEMES } from '/app/core.js';
+import { icon, useIcons, withIcons } from '/app/icons.js';
 import { openDialog } from '/app/dialog.js';
 import { confirmAction } from '/app/window.js';
 import { permissionNames, syncPlugins } from '/app/plugins.js';
@@ -45,7 +46,7 @@ export async function openSetup() {
     const missing = m.requires.filter((id) => !usable(id)).map((id) => s.features.find((x) => x.id === id)?.name ?? id);
     return h('label', { class: 'su-feature' + (missing.length ? ' muted' : ''), title: m.description },
       h('input', { type: 'checkbox', checked: usable(m.id), disabled: !!missing.length, 'data-key': 'setup:' + m.id, onchange: (e) => { chosen[e.target.checked ? 'add' : 'delete'](m.id); touched = true; draw(); } }),
-      h('span', {}, h('b', {}, m.name), h('span', { class: 'su-about muted' }, m.description),
+      h('span', {}, h('b', {}, m.name), h('span', { class: 'su-about muted' }, withIcons(m.description || '')),
         m.permissions.length ? h('span', { class: 'su-note' }, t('Permissions: {list}', { list: permissionNames(m.permissions) })) : null,
         missing.length ? h('span', { class: 'su-note' }, t('Needs: {list}', { list: missing.join(S.locale === 'ja' ? '、' : ', ') })) : null));
   }
@@ -103,17 +104,17 @@ export async function openSetup() {
     const [intro, ...sections] = s.guide.text.replace(/\r\n?/g, '\n').replace(/<!--[\s\S]*?-->/g, '').split(/^## +/m);
     const control = (name, rest) => {
       const [label, request] = (rest || '').split('|').map((x) => x.trim());
-      if (name === 'ask' && label) return h('div', {}, h('button', { class: 'mini su-ask', title: request || label, onclick: () => firstMap(label, request || label) }, '💬 ', label));
+      if (name === 'ask' && label) return h('div', {}, h('button', { class: 'mini su-ask', title: request || label, onclick: () => firstMap(label, request || label) }, icon('comment'), ' ', label));
       return controls[name]?.() ?? h('p', { class: 'gi-warn' }, t('The guide names an unknown setting: {name}', { name }));
     };
     const parts = (text) => text.split(/^(\[\[[a-z-]+(?::.*)?\]\])[ \t]*$/m).map((part, i) => {
       if (i % 2) return control(...part.slice(2, -2).split(/:(.*)/s));
-      return part.trim() ? renderMarkdown(h, part) : null;
+      return part.trim() ? useIcons(renderMarkdown(h, part)) : null;
     });
     body.replaceChildren(h('style', {}, MD_CSS), ...[parts(intro.replace(/^# .*$/m, '')), sections.map((text) => {
       const [name, ...rest] = text.split('\n');
       return h('section', { class: 'nm-sec su-sec' }, h('div', { class: 'list-row' }, h('b', { class: 'su-head grow' }, name.trim()),
-        h('button', { class: 'mini', title: t('Ask AI about this section'), onclick: () => ask(name.trim()) }, '💬')), parts(rest.join('\n')));
+        h('button', { class: 'mini', title: t('Ask AI about this section'), onclick: () => ask(name.trim()) }, icon('comment'))), parts(rest.join('\n')));
     }), h('p', { class: 'muted nm-help' }, t('This guide is the text file {file}. You can change it, or ask AI to.', { file: s.guide.file }))].flat(3).filter(Boolean));
     label();
     body.scrollTop = top;

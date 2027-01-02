@@ -22,6 +22,7 @@ import { S, h, setUI, select, act, notify, setBranchFilter, branchFilterRaw, sel
 import { walk, oneLine, matchFilter, condAttrs, isEmptyFilter, isFormulaValue, facetValues, FACET_NONE, FACET_FLAG, UPDATE_BUCKETS, BRANCH_KEY } from '/shared/model.js';
 import { perfAdd } from '/app/perf.js';
 import { branchFocusId, toggleBranchFocus } from '/app/core.js';
+import { branchFoldControl } from '/app/pickers.js';
 import { STATUS_TAG, SYSTEM_TAG } from '/shared/reserved.js';
 import { defaultTag, facetLabel } from '/shared/system-i18n.js';
 import { textFor } from '/shared/t.js';
@@ -37,13 +38,12 @@ const MAX_VALUES = 15; // For tags with more distinct values, show only the most
 // ---------- State ----------
 /** { id, key } during analysis, or null if the target node no longer exists. */
 export const analysisState = () => { const a = S.ui.analysis; return a && S.index?.has(a.id) ? a : null; };
-/** Start or move the analysis to the branch of a node, expanding it if collapsed. */
+/** Start or move the analysis to the branch of a node. */
 export function startAnalysis(id) {
   const n = S.index.get(id)?.node;
   if (!n) return false;
   if (!n.children.length) { notify(localized('Select a node with children'), 'warn'); return false; }
   if (S.ui.analysis?.id !== id || S.ui.analysis?.sel) { const { sel, ...a } = S.ui.analysis || {}; setUI({ analysis: { ...a, id, key: a.key || null } }, { type: 'analysis', id, text: oneLine(n.text, 40) }); }
-  if (n.collapsed) act('update_node', { id, collapsed: false });
   return true;
 }
 /** Start the analysis of several nodes: set ids in the selection filter and keep its conditions. */
@@ -185,17 +185,17 @@ const clearFacet = (sc, key) => { const fc = { ...(sc.get().facets || {}) }; del
  */
 export function renderAnalysis(target, { onChange } = {}) {
   const isSel = typeof target === 'object' && !!target?.sel;
-  let sc, info, kidsOf, id = isSel ? null : target;
+  let sc, info, kidsOf, foldRoots, id = isSel ? null : target;
   if (isSel) {
     const tops = selTops(target.sel), ids = tops.map((n) => n.id);
     if (!tops.length) return h('p', { class: 'muted' }, localized('Select a node.'));
-    info = selInfo(tops); kidsOf = tops;
+    info = selInfo(tops); kidsOf = tops; foldRoots = tops;
     sc = { get: () => selFilterRaw(), set: (f) => setSelFilter(f, ids) };
   } else {
     const root = S.index.get(id)?.node;
     if (!root) return h('p', { class: 'muted' }, localized('The selected node could not be found.'));
     if (!root.children.length) return h('p', { class: 'muted' }, localized('Select a node with children.'));
-    info = facetInfo(root); kidsOf = root.children;
+    info = facetInfo(root); kidsOf = root.children; foldRoots = [root];
     sc = { get: () => branchFilterRaw(id) || {}, set: (f) => setBranchFilter(id, f) };
   }
   const { nodes, keys } = info;
@@ -293,6 +293,7 @@ export function renderAnalysis(target, { onChange } = {}) {
         h('b', { class: 'an-title', title: oneLine(S.index.get(id).node.text, 300) }, '⑂ ' + oneLine(S.index.get(id).node.text, 80)),
         S.index.get(id)?.parent ? h('button', { class: 'mini an-up', title: localized('Return to the breakdown for “{value1}”', { value1: (oneLine(S.index.get(id).parent.text, 30)) }), onclick: then(() => goTo(S.index.get(id).parent.id)) }, localized('↑ Parent')) : null),
         focusSwitch(id, then)],
+      branchFoldControl(foldRoots),
       h('div', { class: 'an-count' },
         h('b', {}, active ? localized('Matching: {value1} of {value2}', { value1: (matched.size), value2: (nodes.length) }) : isSel ? localized('Nodes in scope: {value1}', { value1: (nodes.length) }) : localized('Descendants: {value1}', { value1: (nodes.length) })),
         active ? h('button', { class: 'mini', title: localized('Clear all filters for {value1}', { value1: (where) }), onclick: then(() => sc.set(null)) }, localized('Clear')) : null)),

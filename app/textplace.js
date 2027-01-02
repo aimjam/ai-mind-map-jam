@@ -3,10 +3,12 @@
 // The place of a text has two parts here: role (kind of element, given by the caller) and area (nearest data-area,
 // such as a panel, a view, or a window). Both can be conditions in locales/table.json ("when").
 import { DisplayText, dependsOnArea } from '/shared/t.js';
+import { hasIcon, withIcons } from '/app/icons.js';
 
 const records = new WeakMap(); // Text node or element -> Map(attribute name, or TEXT for a text node -> { text, shown })
 const TEXT = '';
-const read = (node, name) => (name === TEXT ? node.data : node.getAttribute(name));
+const iconText = new WeakMap(); // Element of a text with icons -> text shown
+const read = (node, name) => (name !== TEXT ? node.getAttribute(name) : iconText.has(node) ? iconText.get(node) : node.data);
 
 export const areaOf = (node) => (node.nodeType === Node.TEXT_NODE ? node.parentElement : node)?.closest('[data-area]')?.dataset.area;
 
@@ -14,7 +16,8 @@ function show(node, name, record) {
   const { text } = record;
   record.shown = String(dependsOnArea(text) ? text.at({ area: areaOf(node) }) : text);
   if (read(node, name) === record.shown) return;
-  if (name === TEXT) node.data = record.shown; else node.setAttribute(name, record.shown);
+  if (name === TEXT && iconText.has(node)) { iconText.set(node, record.shown); node.replaceChildren(...withIcons(record.shown)); }
+  else if (name === TEXT) node.data = record.shown; else node.setAttribute(name, record.shown);
 }
 
 // The area is known only once the element is on the screen, so show such texts again right after they are added
@@ -45,9 +48,11 @@ export function setAttr(el, name, value, role) {
   else el.setAttribute(name, value);
 }
 
-/** Create a text node for display text. */
+/** Create a text node for display text, or an element if the text has icons. Values, such as names from a map, keep their emoji. */
 export function textNode(text, role) {
-  const node = document.createTextNode('');
+  const { en, vars } = text.source, icons = hasIcon(en) && !Object.values(vars || {}).some((v) => hasIcon(String(v)));
+  const node = icons ? document.createElement('span') : document.createTextNode('');
+  if (icons) iconText.set(node, '');
   remember(node, TEXT, text.at({ role }));
   return node;
 }

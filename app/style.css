@@ -76,6 +76,7 @@ html, body { height: 100%; margin: 0; }
    Fixed windows are direct children of body, so their position is unaffected. The terminal (#ai) is excluded. */
 html.gray-text #toolbar, html.gray-text #banner, html.gray-text #left, html.gray-text #inspector, html.gray-text #stage > .view, html.gray-text #stage > .ov-pane,
 html.gray-text .menu, html.gray-text .popover, html.gray-text .suggest, html.gray-text .win, html.gray-text .fulltext, html.gray-text .disp-hint, html.gray-text #toasts > *, html.gray-text .node.ghost { will-change: transform; }
+html.gray-text .win-dialog { will-change: auto; }
 body { display: flex; flex-direction: column; background: var(--bg); color: var(--text); font-size: 13px; overflow: hidden; }
 button, select, input, textarea { font: inherit; color: inherit; }
 button { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; cursor: pointer; white-space: nowrap; }
@@ -247,6 +248,11 @@ body.resizing #ai, body.resizing #stage { pointer-events: none; }
 /* Hidden element that measures the longest line, to set the editor width */
 .map-edit-measure { position: fixed; left: -99999px; top: 0; visibility: hidden; pointer-events: none; white-space: pre; width: max-content; }
 .map-edit-hint { position: fixed; z-index: 60; pointer-events: none; padding: 2px 8px; border-radius: 6px; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 4px 12px rgba(0, 0, 0, .2); }
+.map-edit-hint.has-actions { pointer-events: auto; padding: 4px 8px; }
+.map-edit-hint .me-actions { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; font-size: 11px; }
+.map-edit-hint .me-actions .grow { flex: 1 1 auto; }
+.map-edit-note { border: 1px solid var(--warn); }
+.map-edit-note.readonly { border-color: var(--line-strong); }
 .map-edit-hint .key-hint { margin: 0; }
 .map-edit-hint .mh-mode { font-weight: 700; } /* Editing as long text */
 .map-edit-hint .mh-switched { margin: 2px -4px 4px; padding: 3px 8px; border-radius: 5px; background: var(--accent-bg); border: 1px solid var(--accent-line); color: var(--accent-strong); font-size: 12px; font-weight: 700; } /* A line break just made the text long */
@@ -344,6 +350,8 @@ body.resizing #ai, body.resizing #stage { pointer-events: none; }
 .node .tags { min-width: 0; }
 .node .tags > .tag, .orow > .tag { max-width: 100%; min-width: 0; }
 .node .tags-peek > .tag { max-width: var(--node-w, 300px); }
+/* A node with a drawing is as wide as its widest row, and a limit in % does not count there: a long value would widen the node. */
+.view-map .node.has-embed .tags > .tag { max-width: var(--node-w, 300px); }
 .tag > .tag-t, :is(.tags, .tags-peek, .orow) > .tag > b { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .tag > .tag-t { flex: 0 0 auto; max-width: calc(var(--node-w, 300px) * .6); }
 .tag > .tag-t:only-child { flex-shrink: 1; max-width: 100%; }
@@ -655,6 +663,8 @@ ul.history { margin: 4px 0; padding-left: 16px; color: var(--muted); font-size: 
 .an-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--text-strong); }
 .an-target .an-up { flex: none; }
 .an-focus { margin-top: 4px; }
+.an-fold { display: flex; align-items: center; gap: 6px; margin-top: 4px; color: var(--text-sub); font-size: 12px; }
+.an-fold-label { flex: none; white-space: nowrap; }
 .an-count { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 2px; }
 .an-sec { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 6px; border-top: 1px solid var(--line); padding-top: 6px; }
 .an-sec .flabel { font-weight: 600; color: var(--text-strong); }
@@ -814,7 +824,10 @@ select.smenu-open { outline: 2px solid var(--accent); outline-offset: -1px; }
    button.
    window.js raises z-index each time a window comes to the front (250 to 4000). Menus, suggestions, tips,
    notifications, and images are above (5000 and up). */
-.win { position: fixed; border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0, 0, 0, .22); }
+/* A window takes the focus itself when it opens, so that its keys work. The focus frame of the browser would only be a white line around it */
+.win { position: fixed; border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0, 0, 0, .22); outline: none; }
+/* Windows that the user can resize (app/window.js), with room for the handle below the buttons */
+.win.resizable { max-width: var(--win-max-w, calc(100vw - 16px)); max-height: var(--win-max-h, calc(100vh - 16px)); padding-bottom: 22px; }
 .win-dialog { left: 50%; top: 50%; transform: translate(-50%, -50%); }
 .win-dialog.moved { transform: none; }
 .win-dialog > .pop-grip { margin: -14px -14px 4px; }
@@ -914,7 +927,10 @@ select.smenu-open { outline: 2px solid var(--accent); outline-offset: -1px; }
 .preset.on { background: var(--warn-line); border-color: var(--warn); color: var(--warn-text); font-weight: 600; }
 .cm-row { display: flex; align-items: flex-start; gap: 6px; padding: 2px 0; }
 .cm-text { flex: 1; min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
-.cm-row .cm-text::before { content: '💬 '; font-size: 11px; }
+/* Line icons (app/icons.js). Where the accent color would be hard to see, they take the color of the text. */
+.app-icon { width: 1.27em; height: 1.27em; flex: none; vertical-align: -.27em; color: var(--icon, var(--accent)); }
+.ai-head, .toast, .cmark, button:is(.on, .primary, .has-cm) { --icon: currentColor; }
+.cm-row .cm-text::before { content: ''; display: inline-block; width: 1.2em; height: 1.2em; margin-right: 4px; vertical-align: -.25em; background: var(--accent); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 2.2h8A2.3 2.3 0 0 1 14.3 4.5V9a2.3 2.3 0 0 1-2.3 2.3H7.8l-2.9 2.5v-2.5H4A2.3 2.3 0 0 1 1.7 9V4.5A2.3 2.3 0 0 1 4 2.2zM4.9 5.4h6.2M4.9 8.1h3.8'/%3E%3C/svg%3E") center / contain no-repeat; }
 .cm-foot { display: flex; align-items: center; gap: 6px; border-top: 1px solid var(--line); padding-top: 6px; }
 .mini.send { color: var(--warn-text); border-color: var(--warn); background: var(--warn-soft); font-weight: 600; }
 .cmark { font-size: 10.5px; background: var(--warn-line); color: var(--warn-text); border: 1px solid var(--warn); border-radius: 9px; padding: 0 5px; cursor: pointer; white-space: nowrap; font-weight: 400; }
@@ -990,9 +1006,34 @@ button.primary:hover { background: var(--accent-strong); } button.primary:disabl
 .node .mark.nfile { cursor: pointer; border-radius: 4px; padding: 0 1px; }
 .node .mark.nfile:hover { background: rgba(148, 163, 184, .3); }
 button.pin-btn.on { background: var(--warn-line); border-color: var(--warn); color: var(--warn-text); font-weight: 600; }
-/* Pinned note: part of the node, read-only, click to open the editor */
+/* Pinned note (or all notes when Show all notes is on): part of the node, click to edit directly */
 .node .npin { flex: 0 0 100%; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 11.5px; line-height: 1.45; color: var(--text-strong); background: var(--warn-bg); border: 1px dashed var(--warn); border-radius: 5px; padding: 3px 6px; max-height: 180px; overflow: hidden; cursor: pointer; }
 .node .npin::before { content: '📌 '; font-size: 10.5px; }
+.node .npin.npin-all { background: var(--bg-soft); border-color: var(--line-strong); color: var(--text); }
+.node .npin.npin-all::before { content: '📝 '; }
+/* Outline note rows and inline editor */
+.onote-row { display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 2px 12px 4px; border-left: 3px solid transparent; box-shadow: inset 4px 0 0 var(--bc, transparent); }
+.onote-row.selected { background: var(--accent-soft); border-left-color: var(--accent); }
+.onote-row.dim { opacity: .35; }
+.onote-body { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 11.5px; line-height: 1.45; color: var(--text-strong); background: var(--warn-bg); border: 1px dashed var(--warn); border-radius: 5px; padding: 3px 8px; max-height: 200px; overflow: auto; cursor: text; }
+.onote-body::before { content: '📌 '; font-size: 10.5px; }
+.onote-body.npin-all { background: var(--bg-soft); border-color: var(--line-strong); color: var(--text); }
+.onote-body.npin-all::before { content: '📝 '; }
+.onote-body.editing { max-height: 50vh; background: var(--panel); color: var(--text); border-style: solid; border-color: var(--accent); outline: none; }
+.onote-body.editing::before { content: ''; }
+/* Table note column and inline editor */
+.grid td.tcell-note { white-space: normal; min-width: 180px; max-width: 360px; vertical-align: top; }
+.grid td.tcell-note .tnote { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 11.5px; line-height: 1.45; color: var(--text-strong); background: var(--warn-bg); border: 1px dashed var(--warn); border-radius: 5px; padding: 3px 6px; max-height: 160px; overflow: auto; cursor: text; }
+.grid td.tcell-note .tnote::before { content: '📌 '; font-size: 10.5px; }
+.grid td.tcell-note .tnote.npin-all { background: var(--bg-soft); border-color: var(--line-strong); color: var(--text); }
+.grid td.tcell-note .tnote.npin-all::before { content: '📝 '; }
+.grid td.tcell-note .tnote-preview { font-size: 12px; color: var(--text-sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: text; }
+.grid td.tcell-note .tnote-edit { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 2.2em; max-height: 40vh; overflow: auto; outline: none; padding: 3px 6px; background: var(--panel); color: var(--text); border-radius: 4px; font-size: 12.5px; line-height: 1.45; cursor: text; }
+/* Inline action bar under outline and table note editors */
+.note-edit-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; padding: 3px 6px; border-radius: 5px; background: var(--panel); border: 1px solid var(--line); font-size: 11px; }
+.note-edit-bar .me-keys { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.note-edit-bar .key-hint { margin: 0; }
+:is(.note-edit-bar, .hr-field) .mh-switched { padding: 2px 6px; border-radius: 4px; background: var(--accent-bg); border: 1px solid var(--accent-line); color: var(--accent-strong); font-size: 11px; font-weight: 700; }
 /* Pinned image (linked image) between the text and note. views/mapview.js fits it within the display settings imgWidth and imgHeight. */
 .node .nimg { flex: 0 0 100%; display: flex; justify-content: flex-start; margin: 3px 0 1px; cursor: zoom-in; }
 .node .nimg img { display: block; border-radius: 4px; border: 1px solid var(--line); background: var(--bg-soft); object-fit: contain; }
@@ -1296,6 +1337,7 @@ button.linklike.sr-dec:hover { filter: brightness(.96); text-decoration: underli
 /* Pin marks (📌 button, pinned notes) follow the display settings of the node: background opacity and border strength */
 .view-map .node .nexp.ntpin.on { background: color-mix(in srgb, var(--warn-bg) var(--bg-a, 100%), transparent); border-color: color-mix(in srgb, var(--warn) var(--border-a, 100%), transparent); }
 .view-map .node .npin { background: color-mix(in srgb, var(--warn-bg) var(--bg-a, 100%), transparent); border-color: color-mix(in srgb, var(--warn) var(--border-a, 100%), transparent); }
+.view-map .node .npin.npin-all { background: color-mix(in srgb, var(--bg-soft) var(--bg-a, 100%), transparent); border-color: color-mix(in srgb, var(--line-strong) var(--border-a, 100%), transparent); }
 /* Direct editing: show all text up to the full-text height, then scroll. Hide the "…" button. */
 .node .text.editing { max-height: var(--exp-h, 360px); overflow: hidden; }
 .node.clamped:not(.expanded) .text.editing { max-width: 100%; }
@@ -1421,7 +1463,11 @@ button.linklike.sr-dec:hover { filter: brightness(.96); text-decoration: underli
 .fd-list { flex: 1; min-height: 160px; overflow: auto; border: 1px solid var(--line); border-radius: 6px; }
 .fd-picked { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; min-height: 28px; max-height: 84px; overflow: auto; font-size: 12px; }
 
-.nm-body { flex: 1; overflow: auto; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+/* The part of a window that scrolls. Lines above and below it, over the full width of the window (padding 14px), show where it is cut off */
+.nm-body { flex: 1; overflow: auto; min-height: 0; display: flex; flex-direction: column; gap: 10px; margin: 0 -14px; padding: 10px 14px; border-block: 1px solid var(--line); }
+.nm-body + .nm-foot { margin-top: 10px; }
+/* The heading and the buttons of such a window are bands in a soft color */
+.win-dialog:has(> .nm-body) { background: var(--bg-soft); } .win-dialog > .nm-body { background: var(--panel); }
 .nm-row { display: flex; align-items: center; gap: 8px; }
 .nm-row b { white-space: nowrap; }
 .nm-name { flex: 1; font-size: 13px; padding: 4px 6px; }
@@ -1560,7 +1606,6 @@ button.linklike.mm-title { padding: 0; }
 /* Memory layers (plugins/memory/): buttons in chips of the memory type, and the window that shows deep originals as nodes (the same .node look as the map, as a tree growing to the right) */
 .tag.mem-btn { cursor: pointer; }
 .tag.mem-btn:hover { border-color: var(--tc); background: color-mix(in srgb, var(--tc) 24%, var(--panel)); }
-.mem-deep-win { max-width: var(--mem-deep-max-w, calc(100vw - 16px)); max-height: var(--mem-deep-max-h, calc(100vh - 16px)); padding-bottom: 20px; }
 .mem-deep-content { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
 .mem-mm { position: relative; overflow: clip; flex: 1 1 auto; min-height: min(120px, 20vh); border: 1px solid var(--line); border-radius: 8px; touch-action: none; }
 .mem-mm.panning { cursor: grabbing; }

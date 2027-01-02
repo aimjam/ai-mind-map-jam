@@ -1037,6 +1037,7 @@ export function matchFilter(node, f, doc, sysAttrs = null) {
 export function sortValue(node, by, sysAttrs = null) {
   const m = node.meta, sys = m.system || {};
   if (by === 'text') return node.text;
+  if (by === 'note') return (node.note || '').trim() || null;
   if (by === 'createdAt') return sys.createdAt;
   if (by === 'updatedAt') return sys.updatedAt;
   if (by === 'near') return sysAttrs?.[NEAR] === undefined ? null : -sysAttrs[NEAR]; // Strongest connection first in ascending order
@@ -1438,4 +1439,66 @@ export function computeCalcs(doc, { match = null, locale = 'ja' } = {}) {
     if (o) out.set(n.id, o);
   })(doc.root);
   return out;
+}
+
+/**
+ * Inspect the fold state of descendant branches relative to roots (relative depth 0 = each root).
+ * Only nodes with children are considered. Hidden descendants under a collapsed ancestor are ignored
+ * when determining the active preset.
+ */
+export function branchFoldState(roots, { allowZero = true } = {}) {
+  let maxDepth = -1;
+  const visible = [];
+  const visit = (n, d, hidden) => {
+    if (!n?.children?.length) return;
+    if (d > maxDepth) maxDepth = d;
+    const closed = !!n.collapsed;
+    if (!hidden) visible.push([d, closed]);
+    for (const c of n.children) visit(c, d + 1, hidden || closed);
+  };
+  for (const r of roots || []) visit(r, 0, false);
+  const hasFoldable = maxDepth >= (allowZero ? 0 : 1);
+  if (!hasFoldable) return { maxDepth, current: undefined, hasFoldable: false };
+  const closedDepths = new Set(visible.filter(([, c]) => c).map(([d]) => d));
+  let current;
+  if (closedDepths.size === 0) current = 'all';
+  else if (closedDepths.size === 1) {
+    const [d] = closedDepths;
+    if ((d > 0 || allowZero) && visible.filter(([x]) => x === d).every(([, c]) => c)) current = d;
+  }
+  return { maxDepth, current, hasFoldable: true };
+}
+
+/**
+ * Build the minimal set_collapsed or batch tool call to fold/expand roots to the given relative level
+ * (0 = collapse roots, n = show up to depth n, 'all' = expand all). Returns null when nothing changes.
+ */
+export function branchFoldOps(roots, level, { allowZero = true } = {}) {
+  const openIds = [];
+  const closeIds = [];
+  const visit = (n, d) => {
+    if (!n?.children?.length) return;
+    const wantClosed = level !== 'all' && d >= level && (d > 0 || allowZero);
+    if (!!n.collapsed !== wantClosed) {
+      if (wantClosed) closeIds.push(n.id);
+      else openIds.push(n.id);
+    }
+    for (const c of n.children) visit(c, d + 1);
+  };
+  for (const r of roots || []) visit(r, 0);
+  if (!openIds.length && !closeIds.length) return null;
+  if (openIds.length && closeIds.length) {
+    return {
+      tool: 'batch',
+      args: {
+        ops: [
+          { tool: 'set_collapsed', args: { ids: openIds, collapsed: false } },
+          { tool: 'set_collapsed', args: { ids: closeIds, collapsed: true } },
+        ],
+      },
+    };
+  }
+  return openIds.length
+    ? { tool: 'set_collapsed', args: { ids: openIds, collapsed: false } }
+    : { tool: 'set_collapsed', args: { ids: closeIds, collapsed: true } };
 }

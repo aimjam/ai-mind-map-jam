@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.2.6
+
+- New: AI Hearing. When you have an idea but can’t put it into words yet, let your AI interview you about a node. It asks one question at a time with options to choose from, and you can always answer in your own words. At the end it sums up what you said and asks what to do with it. Nothing is applied before you decide, and you can go on with the hearing afterwards. Hover over a node and press the speech bubble with “?”, or use the context menu. Hearings are saved with the map, so you can continue or reread them later.
+- Show every note at once with **Show all notes** in the toolbar. New notes now stay visible on the map (you can turn this off on the Display tab), and you can edit a note right where it is, in the map, the outline, and the table.
+- Zoom now works in the outline and the table, too.
+- The window for filtering a branch has buttons that collapse the branch or open it level by level.
+- Windows such as AI Hearing and First setup can be resized at the lower-right corner, and remember their size.
+- The icons for comments, archiving, and AI Hearing are now drawn in one style and follow the theme.
+- While an AI asks you something in the AI panel, such as whether to trust the folder, the app no longer sends requests there. Before, a request could answer for you.
+- The AI panel starts Codex with `--no-daemon`, because the app could not tell which AI was working with newer versions of Codex. If your Codex does not know this option, see “Connect an AI CLI” in the README.
+- Tags with long Markdown, HTML, or diagrams no longer stretch their node.
+- When two AIs work side by side, an AI that uses the command line instead of the map tools now gets the node you had selected when you asked it. Before, it could change a node you selected afterwards.
+- Windows whose contents arrive a moment later, such as the Map manager, no longer reach below the edge of the screen.
+- The gallery has a new video about AI Hearing, and its pictures and videos show the current design.
+
 ## 0.2.5
 
 - You no longer have to ask for a personal map. In maps where the extension is on, your AI makes one as soon as it learns something worth keeping, and tells you. If you delete it, it stays deleted until you ask for a new one.

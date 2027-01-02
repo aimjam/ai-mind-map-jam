@@ -2,7 +2,7 @@
 import { S, on, act, call, select, selectedNodes, h, displaySettings, calcMap, fmtDate, actorLabel, allAttrKeys, inspectorSections, notify, copyText, PALETTE, toggleTagFilter, toggleGroupFilter, tagFiltered, groupFiltered, tagColor, TAG_COLOR, GROUP_COLOR, nodeCtx, toggleValueFilter, valueFiltered, sysFilterValue, chipCondCount, condModeSwitch, filterModeSwitch, filterLabel, highlightSwitch, sysFilterWhat, isLiveFormula, formulasOn, barItemsFor, targetActionParts, emit, branchColor, setUI, service, systemLabel, systemDescription, systemValue, tagValueText, tagText, tagPrefix, tagPath } from '/app/core.js';
 import { openColorPicker, colorButton, tagColorDot, valueColorDot } from '/app/colorpick.js';
 import { tagSettingsButton, tagTypeSelect, openTagPicker, openGroupPicker, openBranchFilter } from '/app/pickers.js';
-import { groupSelection, deleteSelected, sendSelectionToAI, askAICheck, requestEdit, REORDER, reorder, reorderBlocked, CHILD_SORTS, sortChildren, toggleNotePins, toggleTextPins, toggleImagePins, copyNodeText, copyNodeNotes } from '/app/actions.js';
+import { groupSelection, deleteSelected, sendSelectionToAI, askAICheck, requestEdit, REORDER, reorder, reorderBlocked, CHILD_SORTS, sortChildren, toggleNotePins, toggleTextPins, toggleImagePins, copyNodeText, copyNodeNotes, noteSavePatch } from '/app/actions.js';
 import { openImageViewer } from '/app/imageview.js';
 import { clipScroll, unclipScroll } from '/app/clipscroll.js';
 import { editInPlace } from '/app/inline.js';
@@ -276,7 +276,8 @@ function renderSingle(n) {
   const saveText = async (field, el) => {
     const value = el.value, original = began[field];
     began[field] = el.defaultValue = value; // defaultValue: what has been saved (shows whether there is unsaved text)
-    if (await saveField({ map, id, field, value, original })) return;
+    const patch = field === 'note' ? noteSavePatch(id, original, value) : null;
+    if (await saveField({ map, id, field, value, original, patch })) return;
     el.value = el.defaultValue = began[field] = S.index.get(id)?.node[field] || '';
   };
   const meta = (args) => act('set_meta', { id, ...args });

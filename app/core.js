@@ -1,6 +1,6 @@
 // Core of the browser app: state (S), communication with the server, and extension points.
 // All data changes go to the server through call('tool name', args), the same tools that AI agents use.
-import { matchFilter, isEmptyFilter, DATE_BYS, comparator, walk, oneLine, attrDisplay, attrDecision, isIconKey, attrValueText, commentedTargets, commentTarget, computeSystemAttrs, updateSystemAttrs, SYSTEM_TAGS, isSystemKey, actorName, BRANCH_KEY, DEEP, sysValueText, sysNodeName, isFormulaValue, FACET_NONE, FACET_FLAG, parseIntent, withIntent, attachCalcs, CALC } from '/shared/model.js';
+import { matchFilter, isEmptyFilter, DATE_BYS, comparator, walk, oneLine, attrDecision, isIconKey, attrValueText, commentedTargets, commentTarget, computeSystemAttrs, updateSystemAttrs, SYSTEM_TAGS, isSystemKey, actorName, BRANCH_KEY, DEEP, sysValueText, sysNodeName, isFormulaValue, FACET_NONE, FACET_FLAG, parseIntent, withIntent, attachCalcs, CALC } from '/shared/model.js';
 import { STATUS_COLORS, SYSTEM_TAG } from '/shared/reserved.js';
 import { perfAdd, perfTime } from '/app/perf.js';
 import { IS_VIEW, viewUI, keepViewUI, applyFolds, setFolds } from '/app/subwindow.js';
@@ -383,9 +383,11 @@ function hiddenKinds(tool, a = {}) {
 }
 const hintTimers = new Map();
 export function hintHiddenDisplay(tool, args) {
-  if (S.ui.view === 'table') return; // Tables do not use these toggles
   const ds = displaySettings();
-  for (const k of new Set(hiddenKinds(tool, args))) if (ds[k] === false) showHiddenHint(k);
+  for (const k of new Set(hiddenKinds(tool, args))) {
+    if (S.ui.view === 'table' && k !== 'notes') continue;
+    if (ds[k] === false) showHiddenHint(k);
+  }
 }
 function showHiddenHint(kind) {
   const msg = localized('Enable {name} in the toolbar to show them on the map.', { name: toolbarLabels[kind] });
@@ -1275,7 +1277,7 @@ export function setSelFilter(f, ids = selFilterIds()) {
 // run(root, { gapX, gapY, gapFamily }) of the layout.
 // family, familyTint: frame the parent and shade the siblings of the selected node, and strength of the shading (%).
 // awayOpacity: strength of nodes outside focus (%), used while ui.focusDim is 'family' or 'branch' (Filter tab).
-export const DISPLAY_DEFAULTS = { editFontSize: 13, editMaxWidth: 900, clampLines: 3, nodeWidth: 300, expandWidth: 520, expandHeight: 360, gapX: 64, gapY: 12, gapFamily: 14, family: true, familyTint: 12, awayOpacity: 30, tags: true, notes: true, links: true, btnAll: true, btnTag: true, btnComment: true, btnCheck: true, btnChild: true, btnSibling: true, tableNodeWidth: 0, tableHidden: [], bgColor: '', dotColor: '', dots: true, theme: 'light', grayText: true, textColors: {}, edgeOpacity: 85, borderOpacity: 100, barOpacity: 100, nodeBgOpacity: 100, nodeTint: 0, d1Tint: 14, rootTint: 100, selColor: '', selOpacity: 45, selWidth: 3, imgWidth: 240, imgHeight: 240, imgHover: false };
+export const DISPLAY_DEFAULTS = { editFontSize: 13, editMaxWidth: 900, clampLines: 3, nodeWidth: 300, expandWidth: 520, expandHeight: 360, gapX: 64, gapY: 12, gapFamily: 14, family: true, familyTint: 12, awayOpacity: 30, tags: true, notes: true, notesAll: false, autoPinNote: true, links: true, btnAll: true, btnTag: true, btnComment: true, btnCheck: true, btnChild: true, btnSibling: true, tableNodeWidth: 0, tableHidden: [], bgColor: '', dotColor: '', dots: true, theme: 'light', grayText: true, textColors: {}, edgeOpacity: 85, borderOpacity: 100, barOpacity: 100, nodeBgOpacity: 100, nodeTint: 0, d1Tint: 14, rootTint: 100, selColor: '', selOpacity: 45, selWidth: 3, imgWidth: 240, imgHeight: 240, imgHover: false };
 export const THEMES = ['light', 'dark', 'sepia', 'blue', 'green', 'auto'];
 /** Current theme. auto follows the light or dark setting of the computer. */
 export function currentTheme() {
@@ -1567,7 +1569,7 @@ export function allAttrKeys() {
   return [...t.entries()].sort((a, b) => a[0].localeCompare(b[0], 'ja'));
 }
 /**
- * Chips shown on a node. The definition and display rules decide whether, how, and when (attrDisplay in
+ * Chips shown on a node. The definition and display rules decide whether, how, and when (attrDecision in
  * shared/model.js).
  * Chips shown only on selection or hover are marked peek. The view hides them otherwise, and they do not count toward
  * max.
@@ -1580,11 +1582,19 @@ export function nodeCtx(id) {
     inBranch: (bid) => { for (let e = info; e; e = e.parent ? S.index.get(e.parent.id) : null) if (e.node.id === bid) return true; return false; },
   };
 }
+/**
+ * How to show the chip, or null to hide it. Long text that a plugin defines (Markdown, HTML, diagram source) is drawn
+ * in the node, so its chip has just the name, unless a display rule chooses the form.
+ */
+function chipForm(key, value, ctx) {
+  const { display, by } = attrDecision(S.doc, key, value, ctx);
+  return display?.as === 'both' && by !== 'rule' && longTextByPlugin(key) ? { ...display, as: 'name' } : display;
+}
 export function attrChips(node, max = 4) {
   if (displaySettings().tags === false) return []; // Turning tags off in the toolbar hides all chips
   const ctx = nodeCtx(node.id);
   const shown = [];
-  for (const [k, v] of Object.entries(nodeAttrs(node))) { if (chipFilters.length && chipHidden(k)) continue; const d = attrDisplay(S.doc, k, v, ctx); if (d) shown.push([k, v, d]); }
+  for (const [k, v] of Object.entries(nodeAttrs(node))) { if (chipFilters.length && chipHidden(k)) continue; const d = chipForm(k, v, ctx); if (d) shown.push([k, v, d]); }
   // Icon tag (named with emoji): just the emoji, placed before the text by the view and not counted toward max
   const iconChip = ([k]) => h('span', { class: 'tag icon-tag', 'data-key': k, title: k + localized(' (icon tag)') }, systemLabel(k));
   const chip = ([k, v, d]) => {

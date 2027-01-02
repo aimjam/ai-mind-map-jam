@@ -5,7 +5,7 @@ import { oneLine, walk, isLocalLink, cleanLink, linkIsImage, linkIsExec, linkExt
 import { openImageViewer } from '/app/imageview.js';
 import { clipScroll } from '/app/clipscroll.js';
 import { openLocalLink, openWebLink, canLaunch } from '/app/launch.js';
-import { openTagPicker, openBranchFilter, openNoteEditor, openLinkEditor, openGroupPicker, pickerOpen } from '/app/pickers.js';
+import { openTagPicker, openBranchFilter, openLinkEditor, openGroupPicker, pickerOpen } from '/app/pickers.js';
 import { askConfirm, openDialog } from '/app/dialog.js';
 import { openWindow, placeNear } from '/app/window.js';
 import { saveField } from '/app/conflict.js';
@@ -17,6 +17,7 @@ import { blockLocked, lockMenuItem, whoLabel } from '/app/locks.js';
 import { nodeRefs, attr, stripControls, composeRequest, tag, textTag, nodeTag, intentName, messageWord, NODE_RULE } from '/app/aimessage.js';
 import { pasteToAgent, defaultAgent, agentReady } from '/app/panels/terminal.js';
 import { LONG_TEXT_TAG, REQUEST_FROM_CHECK } from '/shared/reserved.js';
+import { handleLineEditKey } from '/app/editkeys.js';
 import { textFor } from '/shared/t.js';
 
 const { t: localized, tn } = textFor(import.meta.url);
@@ -196,19 +197,20 @@ export function beginEdit(id, { isNew = false, caret = null, from = null } = {})
   const onKey = (e) => {
     e.stopPropagation();
     if (composing || e.isComposing || e.keyCode === 229) return; // Enter during Japanese conversion only confirms the conversion
-    // Save: Ctrl+Enter always, Enter unless long text. New line: Shift or Alt+Enter always, Enter in long text. Esc
-    // cancels.
-    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); finish(true); }
-    else if (e.key === 'Enter' && (e.shiftKey || e.altKey || longMode)) { e.preventDefault(); document.execCommand('insertText', false, '\n'); setLong(true); }
-    else if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+    if (handleLineEditKey(e, {
+      longMode,
+      setLong,
+      composing,
+      stop: false,
+      onConfirm: () => finish(true),
+      onCancel: () => { el.innerText = original; finish(false); },
+      onTab: () => finish(true, () => addChild()),
+    })) return;
     // Ctrl+Shift+3 opens the tag window during editing too, since a click on text already starts editing. Save the
     // edit first, keeping a new node even if empty.
-    else if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === '#' || e.key === '＃' || (e.shiftKey && e.code === 'Digit3'))) { e.preventDefault(); finish(true, () => openTagPicker(), { keepEmpty: true }); }
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === '#' || e.key === '＃' || (e.shiftKey && e.code === 'Digit3'))) { e.preventDefault(); finish(true, () => openTagPicker(), { keepEmpty: true }); }
     else if (isAltKey(e, 'KeyS')) { e.preventDefault(); if (!e.repeat) splitHere(); }
     else if (isAltKey(e, 'KeyJ')) { e.preventDefault(); if (!e.repeat) joinAbove(); }
-    else if (e.key === 'Escape') { e.preventDefault(); el.innerText = original; finish(false); }
-    // Tab: a tab character in long text (included in undo). Otherwise save and add a child.
-    else if (e.key === 'Tab' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); if (longMode) document.execCommand('insertText', false, '\t'); else finish(true, () => addChild()); }
   };
   // On losing focus, for example to the right panel or a window, keep a new node provisionally even if empty.
   // It stays selected, so a link, note, or tags can be added in the right panel. It is removed on moving to another
@@ -236,6 +238,163 @@ const editKeys = () => ({
 export function editKeyHints(long) {
   const keys = editKeys();
   return [...keys[long ? 'long' : 'normal'], ...keys.common];
+}
+
+const noteEditKeys = () => ({
+  normal: [['Enter', localized('Confirm')], ['Shift+Enter / Alt+Enter', localized('Insert a line break and switch to multiline editing')]],
+  long: [['Enter / Shift+Enter / Alt+Enter', localized('Insert a line break')], ['Tab', localized('Insert a tab')]],
+  common: [[localized('Ctrl+Enter / click outside'), localized('Confirm')], ['Esc', localized('Cancel')]],
+});
+export function noteEditKeyHints(long) {
+  const keys = noteEditKeys();
+  return [...keys[long ? 'long' : 'normal'], ...keys.common];
+}
+
+/**
+ * Extra fields to save along with a note so that newly added notes are pinned automatically when enabled,
+ * while manually unpinned notes stay unpinned on subsequent edits, and clearing a note removes the pin.
+ */
+export function noteSavePatch(id, original, value, pinOverride = null) {
+  const hadNote = !!(original || '').trim();
+  const hasNote = !!(value || '').trim();
+  const curPinned = !!S.index.get(id)?.node?.notePinned;
+  if (!hasNote) return curPinned ? { notePinned: false } : null;
+  if (pinOverride !== null) return pinOverride !== curPinned ? { notePinned: pinOverride } : null;
+  if (!hadNote && displaySettings().autoPinNote !== false && !curPinned) return { notePinned: true };
+  return null;
+}
+
+/**
+ * Edit the note of a node directly in the current view (or open a read-only viewer in view-only windows).
+ * Uses the same single-line / multiline switching as node text editing (without adding the long-text tag).
+ */
+export function beginEditNote(id, { caret = null, initial = null, onDone = null } = {}) {
+  const targetId = id || firstSelected()?.id;
+  if (!targetId) return;
+  const info = S.index.get(targetId);
+  if (!info) return;
+  if (editing) {
+    if (editing.id === targetId && editing.kind === 'note') return;
+    const prev = editing;
+    if (prev.finish) {
+      prev.finish(true, () => requestAnimationFrame(() => beginEditNote(targetId, { caret, initial, onDone })), { keepEmpty: true });
+    }
+    return;
+  }
+  const node = info.node;
+  if (IS_VIEW) {
+    if (!(node.note || '').trim()) { notify(localized('This node has no note'), 'info'); return; }
+    const view = views.get(S.ui.view);
+    const el = view?.noteElement?.(targetId, { readOnly: true, onCopy: () => copyText(node.note || '', localized('Note')) });
+    if (!el) notify(node.note, 'info');
+    return;
+  }
+  if (S.deepIds.has(targetId)) {
+    restoreDeep([targetId]).then((ok) => { if (ok) requestAnimationFrame(() => beginEditNote(targetId, { caret, initial, onDone })); }, (err) => notify(err.message, 'error'));
+    return;
+  }
+  if (blockLocked(targetId)) return;
+  const original = node.note || '';
+  const map = S.ui.map;
+  let pinOverride = null;
+  const curRaw = (el) => el.innerText.replace(/\n+$/, '');
+  const effectivePinned = (curText) => (pinOverride !== null ? pinOverride : (original.trim() ? !!node.notePinned : (displaySettings().autoPinNote !== false && !!curText.trim())));
+  let el = null;
+  const onPinToggle = () => {
+    if (!el) return;
+    const curText = curRaw(el);
+    if (!curText.trim()) { notify(localized('Add a note before pinning it'), 'warn'); return; }
+    pinOverride = !effectivePinned(curText);
+    el._setPinUI?.(effectivePinned(curText), true);
+  };
+  const onCopy = () => { if (el) copyText(curRaw(el), localized('Note')); };
+  el = views.get(S.ui.view)?.noteElement?.(targetId, { readOnly: false, initial, onPinToggle, onCopy });
+  if (!el) {
+    setUI({ inspectorOpen: true });
+    notify(localized('Edit the note in the Details panel'), 'info');
+    return;
+  }
+  const startText = initial !== null ? initial : original;
+  el.textContent = startText;
+  editing = { id: targetId, kind: 'note', el, dirty: () => curRaw(el) !== original, pauseBlur: false };
+  el.contentEditable = 'plaintext-only';
+  if (el.closest('.view-map') || el.classList.contains('map-edit')) clipScroll(el);
+  el.classList.add('editing');
+  el.style.fontSize = (displaySettings().editFontSize || 13) + 'px';
+  el.focus({ preventScroll: true });
+  placeCaret(el, initial !== null ? startText.length : (caret ?? startText.length));
+  setUI({ editing: { nodeId: targetId, field: 'note', text: original } }, { type: 'edit_start', id: targetId, text: oneLine(original, 40) });
+  let longMode = startText.includes('\n');
+  const setLong = (on) => {
+    if (longMode === on) return;
+    longMode = on;
+    if (el._onLongMode) el._onLongMode(on, true);
+    else if (on) notify(localized('The note now has a line break. Press Ctrl+Enter to save.'), 'info');
+  };
+  el._onLongMode?.(longMode, false);
+  el._setPinUI?.(effectivePinned(startText), !!startText.trim());
+  let timer = null;
+  const onInput = () => {
+    const curText = curRaw(el);
+    if (!longMode && curText.includes('\n')) setLong(true);
+    el._setPinUI?.(effectivePinned(curText), !!curText.trim());
+    clearTimeout(timer);
+    timer = setTimeout(() => setUI({ editing: { nodeId: targetId, field: 'note', text: curText } }), 400);
+  };
+  let done = false;
+  const finish = async (commit, then, { moveFocus = true } = {}) => {
+    if (done) return;
+    done = true;
+    clearTimeout(timer);
+    el.removeEventListener('input', onInput);
+    el.removeEventListener('keydown', onKey);
+    el.removeEventListener('blur', onBlur);
+    const raw = curRaw(el);
+    el.contentEditable = 'false';
+    el.classList.remove('editing');
+    el.style.removeProperty('font-size');
+    el._onEditEnd?.();
+    editing = null;
+    setUI({ editing: null });
+    let saved = true;
+    if (commit) {
+      const value = raw.replace(/\s+$/, '');
+      const patch = noteSavePatch(targetId, original, value, pinOverride);
+      if (value !== original) {
+        saved = await saveField({ map, id: targetId, field: 'note', value, original, patch });
+        if (!saved) emit('doc');
+      } else if (patch) {
+        saved = (await act('update_node', { map, id: targetId, ...patch })) !== null;
+        if (!saved) emit('doc');
+      } else {
+        emit('doc');
+      }
+    } else {
+      emit('doc');
+    }
+    if (!saved) return;
+    if (moveFocus) document.getElementById('stage')?.focus({ preventScroll: true });
+    if (then) then();
+    return saved;
+  };
+  const onKey = (e) => {
+    handleLineEditKey(e, {
+      longMode,
+      setLong,
+      composing,
+      onConfirm: () => finish(true),
+      onCancel: () => { el.innerText = original; finish(false); },
+      onTab: (shift) => finish(true, onDone ? () => onDone('tab', shift) : null),
+    });
+  };
+  const onBlur = (e) => {
+    if (editing?.pauseBlur || e.relatedTarget?.closest?.('[data-keep-draft]')) return;
+    finish(true, null, { moveFocus: !e.relatedTarget });
+  };
+  el.addEventListener('input', onInput);
+  el.addEventListener('keydown', onKey);
+  el.addEventListener('blur', onBlur);
+  editing.finish = finish;
 }
 
 /**
@@ -806,7 +965,7 @@ function viewMenuItems(id, n) {
     '-',
     { label: localized('Copy branch'), key: 'Ctrl+C', run: copyFromButton },
     { label: localized('Copy text'), key: 'Alt+C', run: copyNodeText },
-    n.note ? { label: localized('Read note…'), run: () => openNoteEditor() } : null,
+    n.note ? { label: localized('Read note'), run: () => beginEditNote(id) } : null,
     n.note ? { label: localized('Copy note'), key: 'Alt+Shift+C', run: copyNodeNotes } : null,
     ...linkMenuItems(n),
     '-',
@@ -835,7 +994,7 @@ export function nodeMenuItems(id) {
     { label: localized('Paste as child'), key: 'Ctrl+Shift+V', run: () => pasteFromButton('child') },
     '-',
     { label: localized('Edit tags, attributes, and icons…'), key: 'Ctrl+Shift+3', run: () => openTagPicker() },
-    { label: n.note ? localized('Edit note…') : localized('Add note…'), run: () => openNoteEditor() },
+    { label: n.note ? localized('Edit note') : localized('Add note'), key: 'Alt+M', run: () => beginEditNote(id) },
     selectedNodes().some((x) => (x.note || '').trim()) ? { label: localized('Copy note'), key: 'Alt+Shift+C', run: copyNodeNotes } : null,
     { label: n.link ? localized('Edit link…') : localized('Add link…'), run: () => openLinkEditor() },
     ...linkMenuItems(n),
@@ -984,6 +1143,7 @@ export function installKeys() {
     else if (ctrl) handled = false;
     else if (e.altKey && (k === 'ArrowUp' || k === 'ArrowDown')) reorder(k === 'ArrowUp' ? 'up' : 'down');
     else if (e.altKey && e.code === 'KeyC') { if (e.shiftKey) copyNodeNotes(); else copyNodeText(); }
+    else if (isAltKey(e, 'KeyM')) { if (!e.repeat) { const n = firstSelected(); if (n) beginEditNote(n.id); } }
     else if (isAltKey(e, 'KeyS')) { if (!e.repeat) splitSelected(); }
     else if (isAltKey(e, 'KeyJ')) { if (!e.repeat) mergeSelected(); }
     else if (e.altKey && !e.shiftKey && k === '0') { if (!e.repeat) toggleWide(); }
@@ -1071,13 +1231,13 @@ export function refreshMatchStep() {
 
 // ---------- List of shortcuts, used for both the toolbar hints and the "?" window ----------
 const shortcuts = () => [
-  [localized('Create and edit nodes'), [['Tab', localized('Add child node')], ['Enter', localized('Add sibling node')], [localized('Click text / F2 / type'), localized('Edit text. Click a position to place the cursor, or click the border to select the node.')], ['Delete', localized('Delete')], ['Alt+S', localized('Split the selected node into several')], ['Alt+J', localized('Merge the selected nodes')], ['Ctrl+C / Ctrl+X', localized('Copy / cut branches, including text, notes, and tags')], ['Alt+C', localized('Copy text from the selected nodes')], ['Alt+Shift+C', localized('Copy selected nodes\' notes, separated by blank lines')], ['Ctrl+V', localized('Paste after the selected node as siblings. Lists from other apps are supported.')], ['Ctrl+Shift+V', localized('Paste as child')], ['Ctrl+Shift+3', localized('Edit tags, attributes, and icons. Press Ctrl with the # key.')], [':', localized('Show icon tags')], ['@', localized('Add an AI comment to send later')], ['Ctrl+Shift+K', localized('Ask AI to check the selected nodes. The request includes their parents, siblings, and children and is sent after 3 seconds. Move the mouse or press a key to cancel.')], ['Ctrl+@', localized('Enter comment mode. Click a node or screen control to comment. Press Esc to leave.')], [localized('Drag'), localized('Move selected nodes under another node')]]],
+  [localized('Create and edit nodes'), [['Tab', localized('Add child node')], ['Enter', localized('Add sibling node')], [localized('Click text / F2 / type'), localized('Edit text. Click a position to place the cursor, or click the border to select the node.')], ['Alt+M', localized('Add or edit the note of the selected node')], ['Delete', localized('Delete')], ['Alt+S', localized('Split the selected node into several')], ['Alt+J', localized('Merge the selected nodes')], ['Ctrl+C / Ctrl+X', localized('Copy / cut branches, including text, notes, and tags')], ['Alt+C', localized('Copy text from the selected nodes')], ['Alt+Shift+C', localized('Copy selected nodes\' notes, separated by blank lines')], ['Ctrl+V', localized('Paste after the selected node as siblings. Lists from other apps are supported.')], ['Ctrl+Shift+V', localized('Paste as child')], ['Ctrl+Shift+3', localized('Edit tags, attributes, and icons. Press Ctrl with the # key.')], [':', localized('Show icon tags')], ['@', localized('Add an AI comment to send later')], ['Ctrl+Shift+K', localized('Ask AI to check the selected nodes. The request includes their parents, siblings, and children and is sent after 3 seconds. Move the mouse or press a key to cancel.')], ['Ctrl+@', localized('Enter comment mode. Click a node or screen control to comment. Press Esc to leave.')], [localized('Drag'), localized('Move selected nodes under another node')]]],
   [localized('While editing a single line'), editKeys().normal],
   [localized('While editing multiline text'), editKeys().long],
   [localized('While editing any text'), editKeys().common],
   [localized('Change branch order and hierarchy'), [['Alt+↑ / Alt+↓', localized('Move up / down')], ['Ctrl+↑ / Ctrl+↓', localized('Move first / last')], ['Ctrl+← / Shift+Tab', localized('Outdent (move after parent)')], ['Ctrl+→', localized('Indent (make a child of the previous node)')], [localized('Right-click'), localized('Use Change order and hierarchy to reorder children')]]],
   [localized('Navigation and selection'), [['↑ / ↓', localized('Move between siblings and nearby branches (← / → in the organization chart)')], ['← / →', localized('Move toward the parent or children (↑ / ↓ in the organization chart)')], [localized('Shift+arrow'), localized('Extend selection')], [localized('Ctrl+click'), localized('Select multiple nodes')], [localized('Right-drag background / Shift+drag background'), localized('Select nodes in a rectangle. Hold Ctrl to add to the selection.')], ['Ctrl+A', localized('Select all')], ['Esc', localized('Clear selection')], ['Space', localized('Collapse / expand')]]],
-  [localized('Display'), [['Ctrl+P', localized('Search the toolbar and context-menu commands in Japanese, romaji, or English')], () => { const list = [...views.values()].slice(0, 9); return [list.map((_, i) => 'Alt+' + (i + 1)).join(' / '), localized('Switch to {views}', { views: list.map((v) => v.name).join(' / ') })]; }, ['Alt+0', localized('Widen the map: hide both side panels, or show them again')], ['Home', localized('Fit the map')], [localized('Ctrl+scroll'), localized('Zoom the map or overview')], [localized('Scroll wheel'), localized('Pan the map vertically. Also moves the viewport in the overview.')], [localized('Shift+scroll'), localized('Pan horizontally in the map or overview')], [localized('Drag background'), localized('Pan the map')], [localized('Hold left or right button on background + scroll'), localized('Zoom the map around the pointer')], ['Ctrl+F', localized('Search or filter the whole map')], ['F3 / Shift+F3', localized('Select the next / previous node that matches the filter or search. Also works while typing in the search field.')], ['/', localized('Filter the selected branch')], ['Shift+/ (?)', localized('Keyboard shortcuts')]]],
+  [localized('Display'), [['Ctrl+P', localized('Search the toolbar and context-menu commands in Japanese, romaji, or English')], () => { const list = [...views.values()].slice(0, 9); return [list.map((_, i) => 'Alt+' + (i + 1)).join(' / '), localized('Switch to {views}', { views: list.map((v) => v.name).join(' / ') })]; }, ['Alt+0', localized('Widen the map: hide both side panels, or show them again')], ['Home', localized('Fit the map')], [localized('Ctrl+scroll'), localized('Zoom the map, outline, table, or overview')], [localized('Scroll wheel'), localized('Pan the map vertically. Also moves the viewport in the overview.')], [localized('Shift+scroll'), localized('Pan horizontally in the map or overview')], [localized('Drag background'), localized('Pan the map')], [localized('Hold left or right button on background + scroll'), localized('Zoom the map around the pointer')], ['Ctrl+F', localized('Search or filter the whole map')], ['F3 / Shift+F3', localized('Select the next / previous node that matches the filter or search. Also works while typing in the search field.')], ['/', localized('Filter the selected branch')], ['Shift+/ (?)', localized('Keyboard shortcuts')]]],
   [localized('Numeric tag and attribute fields'), [['↑ / ↓', localized('Change the value. Hold Shift for a step ten times larger.')], [localized('Scroll wheel'), localized('Focus the field before scrolling to change its value')], ['＋ / −', localized('Use the buttons that appear next to the active field')]]],
   [localized('Cancel'), [['Ctrl+Z', localized('Undo a change, including AI edits')], ['Ctrl+Y', localized('Redo')]]],
 ];

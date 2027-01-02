@@ -1,0 +1,12 @@
+{
+  "id": "hearing",
+  "name": "AI Hearing",
+  "description": "Interview with an AI in the AI panel through a dedicated window of choices and free input, then let the AI apply the agreed result with standard map tools.",
+  "version": 1,
+  "dataVersion": 1,
+  "default": true,
+  "recommended": true,
+  "viewWindow": false,
+  "requires": [],
+  "permissions": []
+}

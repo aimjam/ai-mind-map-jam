@@ -16,9 +16,10 @@ import { localizedCommentLabel as label } from '/app/aimessage.js';
 import { togglePointMode, setPointModeListener, pointing } from './pointmode.js';
 import { tagPath } from '/app/core.js';
 import { setAttr, setText } from '/app/textplace.js';
+import { icon } from '/app/icons.js';
 import { textFor } from '/shared/t.js';
 
-const { t: localized } = textFor(import.meta.url);
+const { t: localized, tn } = textFor(import.meta.url);
 
 export default function (api) {
   const { S, h, act, select, commentsOf, commentCount, keyHints } = api; // commentsOf(kind, id): comments of the target (app/core.js)
@@ -36,10 +37,10 @@ export default function (api) {
     id: 'cmark', where: 'marks',
     match: (n) => !!n.comments?.length,
     key: (n) => (n.comments?.length ? n.comments.map((c) => c.id).join(',') + ':' + n.comments.map((c) => c.text).join('\u0002') : ''),
-    render: (n) => h('span', { class: 'cmark', title: localized('Draft comments for AI:\n') + n.comments.map((c) => '• ' + label(c)).join('\n') + localized('\nClick to edit'), onpointerdown: stop, onclick: (e) => openFor(e, n.id) }, '💬', h('b', {}, n.comments.length)),
+    render: (n) => h('span', { class: 'cmark', title: localized('Draft comments for AI:\n') + n.comments.map((c) => '• ' + label(c)).join('\n') + localized('\nClick to edit'), onpointerdown: stop, onclick: (e) => openFor(e, n.id) }, icon('comment'), h('b', {}, n.comments.length)),
   });
   // ---------- Button above a node, shown or hidden with the node buttons on the Display tab ----------
-  api.nodeButton({ id: 'comment', label: [h('small', {}, '+'), '💬'], title: localized('Draft a comment for AI (@) to send later'), name: localized('+ 💬 Comment'), setting: 'btnComment', run: (anchor) => openCommentPicker(anchor) });
+  api.nodeButton({ id: 'comment', label: icon('commentAdd'), title: localized('Draft a comment for AI (@) to send later'), name: localized('+ 💬 Comment'), setting: 'btnComment', run: (anchor) => openCommentPicker(anchor) });
   // ---------- @ key and context menu ----------
   api.key({ id: 'comment', keys: ['@', '＠'], run: () => openCommentPicker() });
   api.menuItem({ id: 'comment', label: localized('Draft a comment for AI… (@)'), run: () => openCommentPicker() });
@@ -67,7 +68,7 @@ export default function (api) {
       const list = commentsOf(t.kind, t.id), n = list.length;
       const title = TITLE[t.kind] || localized('Draft an AI request about all nodes with “{value1}”{value2}. Use 💬 Send comments to send it.', { value1: tagPath(t.id), value2: (String(t.id).includes('/') ? '' : localized(' (including nested tags)')) });
       // data-cm-*: lets comment mode (pointmode.js) recognize the target of this row
-      return h('button', { class: 'mini add' + (n ? ' has-cm' : ''), 'data-cm-kind': t.kind, 'data-cm-id': t.id, 'data-cm-name': t.kind === 'group' ? (S.doc?.groups || []).find((g) => g.id === t.id)?.name || t.id : t.kind === 'ref' ? (S.doc?.refs || []).find((r) => r.id === t.id)?.title || t.id : t.id, title, onclick: (e) => openTargetComments(e.currentTarget, t) }, t.kind === 'ref' ? localized('💬 Ask AI') : '💬', n ? h('b', {}, t.kind === 'ref' ? ' ' + n : n) : null);
+      return h('button', { class: 'mini add' + (n ? ' has-cm' : ''), 'data-cm-kind': t.kind, 'data-cm-id': t.id, 'data-cm-name': t.kind === 'group' ? (S.doc?.groups || []).find((g) => g.id === t.id)?.name || t.id : t.kind === 'ref' ? (S.doc?.refs || []).find((r) => r.id === t.id)?.title || t.id : t.id, title, onclick: (e) => openTargetComments(e.currentTarget, t) }, t.kind === 'ref' ? localized('💬 Ask AI') : icon('comment'), n ? h('b', {}, t.kind === 'ref' ? ' ' + n : n) : null);
     },
     below: (t) => {
       const list = commentsOf(t.kind, t.id);
@@ -79,12 +80,12 @@ export default function (api) {
   // ---------- 💬 in the toolbar: comment mode (Ctrl+@). For the selected node, use the @ key, the button above it,
   // or the context menu. ----------
   // Sending at once is always available (Ctrl+Shift+Enter in the comment field), so it has no on/off mark.
-  const modeBtn = h('button', { class: 'cm-point-toggle', title: localized('Comment mode (Ctrl+@). Click a node, tag, reference, or control to draft a comment for AI. Press Esc to exit, or use @ to comment on the selected node.'), onclick: () => togglePointMode() }, '💬', h('kbd', {}, 'Ctrl+@'));
+  const modeBtn = h('button', { class: 'cm-point-toggle', title: localized('Comment mode (Ctrl+@). Click a node, tag, reference, or control to draft a comment for AI. Press Esc to exit, or use @ to comment on the selected node.'), onclick: () => togglePointMode() }, icon('comment'), h('kbd', {}, 'Ctrl+@'));
   setPointModeListener((on) => modeBtn.classList.toggle('on', on));
   modeBtn.classList.toggle('on', pointing());
   api.barItem({ id: 'add', where: 'toolbar', render: () => modeBtn });
   // Windows also have 💬 in their heading, because the toolbar cannot be reached while some windows are open
-  const smallToggle = () => h('button', { class: 'mini cm-point-toggle' + (pointing() ? ' on' : ''), title: localized('Comment mode (Ctrl+@). Click to draft a comment for AI. Press Esc to exit.'), onclick: () => togglePointMode() }, '💬');
+  const smallToggle = () => h('button', { class: 'mini cm-point-toggle' + (pointing() ? ' on' : ''), title: localized('Comment mode (Ctrl+@). Click to draft a comment for AI. Press Esc to exit.'), onclick: () => togglePointMode() }, icon('comment'));
   api.barItem({ id: 'window', where: 'window', render: smallToggle }); // Heading of every window (app/window.js)
   // Ctrl+@ works everywhere, also while typing
   const modeKey = (e) => { if ((e.key === '@' || e.key === '＠' || (e.code === 'BracketLeft' && !e.shiftKey && e.key !== '[')) && e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); e.stopPropagation(); togglePointMode(); } };
@@ -93,7 +94,7 @@ export default function (api) {
 
   // ---------- Send button in the terminal header, with the number of comments. Opens the send dialog. ----------
   const cmBtn = h('button', { class: 'mini cm-send-btn', onclick: () => openSendDialog() });
-  const drawCm = () => { const n = S.doc ? commentCount() : 0; setText(cmBtn, n ? localized('💬 Send comments ({value1})', { value1: (n) }) : localized('💬 Comments'), 'button'); cmBtn.classList.toggle('has', n > 0); setAttr(cmBtn, 'title', n ? localized('Review and send {value1} draft comments to AI', { value1: (n) }) : localized('Use 💬+ or @ to draft comments, then send them together here.'), 'tooltip'); };
+  const drawCm = () => { const n = S.doc ? commentCount() : 0; setText(cmBtn, n ? localized('💬 Send comments ({value1})', { value1: (n) }) : localized('💬 Comments'), 'button'); cmBtn.classList.toggle('has', n > 0); setAttr(cmBtn, 'title', n ? tn('Review and send {count} draft comments to AI', n) : localized('Use 💬+ or @ to draft comments, then send them together here.'), 'tooltip'); };
   api.on('doc', drawCm); drawCm();
   api.barItem({ id: 'send', where: 'terminal', render: () => cmBtn });
 

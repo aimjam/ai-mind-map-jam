@@ -28,7 +28,7 @@ There are two kinds of windows. They look and work the same, and differ **only i
 - **W3 Only one close button**: ✕ Close (Esc) at the right end of the heading. Esc closes the front window. A Cancel button below the contents is fine for canceling an operation.
 - **W4 No floating elements of your own**: do not add elements that float over the screen directly to `document.body`. For windows, use the shared parts. Only the things listed below under "Not windows" may do so, in their own files.
 - **Do not cover the background**: the toolbar, map, and panels stay usable while a window is open. Only confirmations that must be answered first (yes or no, opening files) cover the background (`modal: true`).
-- **W10 Close with an outside click**: the shared part closes the front window. A click on the background of a confirmation counts as cancel and does not reach what is behind. Lists of suggestions, dragging, and work that continues in the same window do not count as outside clicks. If a window needs `closeOnAway: false`, write the reason on that line.
+- **W10 Close with an outside click**: the shared part closes the front window. A click on the background of a confirmation counts as cancel and does not reach what is behind. Lists of suggestions, dragging, and work that continues in the same window do not count as outside clicks. If a window needs `closeOnAway: false`, write the reason on that line. Keys typed in the AI terminal beside such a window go to the AI, also Esc.
 - If there is unfinished input, ask whether to keep editing or to discard it and close. Hold automatic saving while the focus moves to this question. Windows report unfinished input with `hasDraft` or `trackWindowDraft`, and use `isBusy` to wait until creating, saving, or starting has finished.
 - **All windows can be moved** by dragging the bar or heading. A double-click on the bar returns the window to its first position.
 - **The shared part decides the stacking order**: a pressed window comes to the front. Keys pressed in a window do not reach the shortcuts of the map behind it.
@@ -44,7 +44,7 @@ There are two kinds of windows. They look and work the same, and differ **only i
 
 - **W7 No native scroll containers in the map**: the map is zoomed as a whole (transform: scale). A native scroll container (overflow: auto / scroll) inside it makes Chrome draw it as a separate image and then scale it, which blurs the text. For anything that scrolls in the map (pinned full text and notes, expanded full text, fields being edited, Markdown in frames), use the shared part `clipScroll` (`app/clipscroll.js`), which combines overflow: hidden, wheel scrolling, and thin position marks. The check reports overflow: auto / scroll for elements in the map in app/style.css (.node, .view-map, .nembed, .canvas).
 
-- **W8 Shared resize handles**: handles in the lower-right corner are .nembed-grip for frames (app/views/mapview.js) and `resizeGrip` (`app/resizegrip.js`) for text areas and others, with the same look (a small chip in the accent color on hover). Do not use the handles of the browser (CSS resize: both / horizontal). Vertical resizing of input fields (resize: vertical) is fine.
+- **W8 Shared resize handles**: handles in the lower-right corner are .nembed-grip for frames (app/views/mapview.js) and `resizeGrip` (`app/resizegrip.js`) for text areas and others, with the same look (a small chip in the accent color on hover). Do not use the handles of the browser (CSS resize: both / horizontal). Vertical resizing of input fields (resize: vertical) is fine. Windows get the handle from `openWindow`, which also remembers the size: those with an `nm-body` by themselves, others with `resizable: true`.
 
 - **W11 Show the value before it is chosen**: where the user picks one of several fixed values (period, maximum number, level of detail), use the buttons with values `choices` (`app/choices.js`). Do not use a slider without marks, because nobody can tell the result before moving it. If the result is hard to imagine (range, number of matches), show it on hover with `hintLine`. Continuous values such as px and intensity can use a slider with a number field.
 - **W9 Confirm with Ctrl+Enter**: if a window has an action that completes it (create, save, send, confirm), wrap that one button in `confirmAction` (`app/window.js`). A Ctrl+Enter hint appears beside the button, and the keys press it while the user is typing in the front window. They do nothing during text conversion (IME), on key repeat, or while the button is disabled. If the input field has its own action for these keys (such as going from a comment to the confirmation for sending), that action comes first. Use the shared windows for confirmations (`askConfirm` / `askYesNo`).
@@ -58,6 +58,8 @@ There are two kinds of windows. They look and work the same, and differ **only i
 - Do not explain keys in the placeholder of a field. Show them below it with `keyHints([[key, description]…])` (`app/core.js`).
 - Put helper features, such as comments to AI, in the editor window instead of adding buttons to the metadata panel.
 - Write text in English with `t` and add the Japanese to the table (see AGENTS.md). Pass the result of `t` to `h`, `setText`, or `setAttr` without joining it to other strings (`h('button', {}, '＋ ', t('New map'))`), so that it follows a change of the language. For colors, use the color names of `app/style.css` (`var(--panel)` and so on) and do not write colors directly.
+
+- **Show where scrolling contents are cut off**: put the scrolling part of a window in `nm-body` and the buttons in `nm-foot` directly after it (`app/style.css`). It has a line above and below over the full width, and the heading and the buttons become bands in a soft color. Long text written by an AI gets a frame of its own and is drawn as Markdown (`renderMarkdown` of `plugins/markdown/render.js`), apart from the question and the fields.
 
 ## Not windows (these have their own implementation)
 
@@ -75,6 +77,11 @@ Users can find and run items of context menus, the toolbar, and plugins by typin
 - **T1 Announce the tags of a plugin**: a plugin that gives certain tags a special meaning (such as `図/Markdown`, `図/種類`, `予定/開始日`, or `実行/プログラム`) announces their name, description, and type (flag / text / longtext / number / date / select) with `api.tagDef({ key, desc, type })`. They then appear under Extension tags in the tag window and among the suggestions, so that users can choose them without knowing the names (choosing one adds it, and opens the value field if it needs a value). The check reports plugins that use `longText` or `valueChoices` without `tagDef`.
 
 - **T2 The display rules decide about chips**: plugins do not hide the chips of tags with `api.hideTags` (this also goes for settings tags such as `図/…`). Only to show another form that follows the display rules instead of the ordinary chip (a bar, a chip with ▶, and so on), use it with `// ui-rule-ok: T2 reason` on the same line.
+
+## I Icons
+
+- Icons of features (comments, AI Hearing, memory) are line drawings in `app/icons.js`, in one style: 16 × 16, lines of about 1.4, in the accent color of the theme. Draw new ones there, and compare them with the others at the size of a button (14px), in a light and a dark theme.
+- In texts of the app, 💬 and 💤 are shown as these icons automatically (`app/textplace.js`). For an icon alone, use `icon(name)`. Emoji that users write in a map stay emoji.
 
 ## E Editors (to be decided)
 

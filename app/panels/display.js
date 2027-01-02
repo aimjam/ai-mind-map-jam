@@ -172,6 +172,7 @@ export function renderDisplaySettings(rerender) {
   const reset = () => {
     const cur = displaySettings(), keep = {};
     for (const k of ['tags', 'notes', 'links']) if (cur[k] === false) keep[k] = false;
+    if (cur.notesAll === true) keep.notesAll = true;
     if (cur.theme !== 'light') keep.theme = cur.theme;
     setUI({ display: Object.keys(keep).length ? keep : null });
     rerender?.();
@@ -183,6 +184,9 @@ export function renderDisplaySettings(rerender) {
       row(localized('Maximum width'), 'nodeWidth', 'px'),
       row(localized('Lines before truncation'), 'clampLines', localized('lines')),
       h('p', { class: 'ds-help' }, localized('Longer text gets a … button. Set 0 to show all lines. Click … to expand and click elsewhere to collapse.'))),
+    h('div', { class: 'ds-group' }, h('div', { class: 'ds-title' }, localized('Notes')),
+      h('label', { class: 'ds-check' }, h('input', { type: 'checkbox', checked: ds.autoPinNote !== false, 'data-key': 'ds:autoPinNote', onchange: (e) => save('autoPinNote', e.target.checked) }), localized(' Automatically pin new notes')),
+      h('p', { class: 'ds-help' }, localized('When you add a note to a node that did not have one, pin it automatically so it stays visible. Editing a note you manually unpinned will not pin it again.'))),
     h('div', { class: 'ds-group' }, h('div', { class: 'ds-title' }, localized('Node spacing')),
       row(localized('Between parent and child'), 'gapX', 'px'),
       row(localized('Between siblings'), 'gapY', 'px'),

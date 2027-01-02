@@ -9,24 +9,27 @@
 // colored chips. Delete clears a value.
 // Columns: the columns button or a right-click on a heading shows or hides them (ui.display.tableHidden). Drag the
 // right end of the node heading to change its width (ui.display.tableNodeWidth).
-import { S, on, act, setSort, select, setUI, visibleList, registerView, h, fmtDate, actorLabel, allAttrKeys, calcMap, docStats, notify, displaySettings, branchColor, valueColor, isLiveFormula, attachInputAssists, systemLabel, systemDescription, tagValueText, tagPath } from '/app/core.js';
+import { S, on, act, setSort, select, setUI, visibleList, registerView, h, fmtDate, actorLabel, allAttrKeys, calcMap, docStats, notify, displaySettings, branchColor, valueColor, isLiveFormula, attachInputAssists, systemLabel, systemDescription, tagValueText, tagPath, keyHints } from '/app/core.js';
 import { openSelectMenu } from '/app/selectmenu.js';
 import { openWindow, placeNear } from '/app/window.js';
-import { editing, beginEdit, caretOffsetAt, nodeMenu, showMenu } from '/app/actions.js';
+import { editing, beginEdit, beginEditNote, caretOffsetAt, nodeMenu, showMenu, noteEditKeyHints } from '/app/actions.js';
 import { oneLine, attrLeaf, isIconKey, attrValueText, parseAttrValue, SYSTEM_TAGS, isFormulaValue } from '/shared/model.js';
 import { numField } from '/app/numfield.js';
 import { blockEdit } from '/app/windows.js';
 import { choiceField, choicesOf, isLongText, longTextPreview, openLongTextEditor } from '/app/valuefield.js';
 import { clampClass, setClampVars, markClamped } from '/app/clamp.js';
+import { clampCssZoom, createViewZoom } from '/app/viewzoom.js';
 import { textFor } from '/shared/t.js';
 
 const { t: localized, tn } = textFor(import.meta.url);
 
 let host, order = [], cols = [], allCols = [];
 let active = null; // Selected cell { id: node ID, col: column number }
+const viewZoom = createViewZoom(() => host, 'table', (el) => el.querySelectorAll(':scope > .table-info, :scope > table.grid'));
 
 function mount(el) {
   host = el;
+  viewZoom.attach(host);
   host.addEventListener('contextmenu', (e) => { const tr = e.target.closest('tr[data-id]'); if (tr) nodeMenu(e, tr.dataset.id); });
 }
 
@@ -45,6 +48,7 @@ function startEdit(td, initial = null) {
   const id = td.closest('tr').dataset.id, c = cols[Number(td.dataset.col)], n = S.index.get(id)?.node;
   if (!n || !c) return;
   if (c.kind === 'text') { beginEdit(id); return; }
+  if (c.kind === 'note') { beginEditNote(id, { initial, onDone: (why, shift) => { if (why === 'tab') move(0, shift ? -1 : 1); } }); return; }
   if (c.kind === 'ro') { notify(localized('Values in this column are calculated automatically.'), 'info'); return; }
   if (c.kind === 'flag') { toggleFlag(id, c.key); return; }
   if (td.querySelector('input, select')) return;
@@ -162,7 +166,7 @@ function onKey(e) {
   }
   if (k === 'Escape') { setActive(null); return false; } // Clearing the selection works like the usual Esc
   // Typing starts editing with that character. In the node column, the usual typing handles it.
-  if (k.length === 1 && c.kind === 'attr') { startEdit(td, k); return true; }
+  if (k.length === 1 && (c.kind === 'attr' || c.kind === 'note')) { startEdit(td, k); return true; }
   return false;
 }
 
@@ -171,6 +175,7 @@ function onKey(e) {
 function allColumns(keys) {
   return [
     { id: 'text', kind: 'text', label: localized('Node'), by: 'text' },
+    { id: 'note', kind: 'note', label: localized('Note'), by: 'note' },
     { id: 'parent', kind: 'ro', label: localized('Parent') },
     ...keys.map((k) => ({ id: 'attr:' + k, kind: isFlagCol(k) ? 'flag' : 'attr', key: k, label: S.doc.schema.attrs[k]?.label || systemLabel(k), by: 'attr:' + k, title: tagPath(k) })),
     ...SYSTEM_TAGS.map((k) => ({ id: 'attr:' + k, kind: 'ro', sys: true, key: k, label: '⚙' + systemLabel(k), by: 'attr:' + k, title: localized('{name} (automatic, read-only)\n{description}', { name: systemLabel(k, { full: true }), description: systemDescription(k) }) })),
@@ -226,10 +231,11 @@ function resizeHandle() {
     ondblclick: (e) => { e.stopPropagation(); setDisplay({ tableNodeWidth: 0 }); },
     onpointerdown: (e) => {
       e.preventDefault(); e.stopPropagation();
-      const th = e.currentTarget.closest('th'), x0 = e.clientX, w0 = th.getBoundingClientRect().width;
+      const z = clampCssZoom(S.ui.viewport?.zoom ?? 1);
+      const th = e.currentTarget.closest('th'), x0 = e.clientX, w0 = th.getBoundingClientRect().width / z;
       const grip = e.currentTarget; try { grip.setPointerCapture(e.pointerId); } catch { /* Works even without pointer capture */ }
       let w = w0;
-      const mv = (ev) => { w = Math.max(120, Math.min(1600, Math.round(w0 + ev.clientX - x0))); host.style.setProperty('--tcol-w', w + 'px'); host.classList.add('tcol-fixed'); };
+      const mv = (ev) => { w = Math.max(120, Math.min(1600, Math.round(w0 + (ev.clientX - x0) / z))); host.style.setProperty('--tcol-w', w + 'px'); host.classList.add('tcol-fixed'); };
       const up = () => { grip.removeEventListener('pointermove', mv); grip.removeEventListener('pointerup', up); grip.removeEventListener('pointercancel', up); if (w !== w0) setDisplay({ tableNodeWidth: w }); };
       grip.addEventListener('pointermove', mv); grip.addEventListener('pointerup', up); grip.addEventListener('pointercancel', up);
     } });
@@ -247,7 +253,7 @@ function render() {
   // tag without a value, ro = automatic)
   const ds = displaySettings(), hidden = new Set(ds.tableHidden || []);
   allCols = allColumns(keys);
-  cols = allCols.filter((c) => !hidden.has(c.id));
+  cols = allCols.filter((c) => !hidden.has(c.id) && (c.id !== 'note' || ds.notes !== false));
   fixActive(sel);
 
   const head = h('tr', {}, cols.map((c) => h('th', {
@@ -265,6 +271,18 @@ function render() {
       if (c.kind === 'text') {
         return h('td', { ...base, class: 'tcell-text', style: { '--bc': branchColor(n), '--indent': depth * 14 + 'px' }, title: localized('Double-click or press Enter or F2 to edit the node text') },
           h('div', { class: 'tc-wrap' }, icons ? h('span', { class: 'ticons' }, icons) : null, h('span', { class: 'text' + (n.textPinned ? '' : clampClass()) }, n.text)));
+      }
+      if (c.kind === 'note') {
+        const hasNote = !!(n.note || '').trim();
+        const expanded = hasNote && (!!n.notePinned || !!ds.notesAll);
+        let body = '';
+        if (expanded) {
+          body = h('div', { class: 'tnote npin' + (n.notePinned ? '' : ' npin-all') }, n.note);
+        } else if (hasNote) {
+          const p = longTextPreview(n.note);
+          body = h('div', { class: 'tnote-preview' }, '📝 ', p.first, p.lines > 1 ? h('span', { class: 'muted' }, localized(' … ({count} lines)', { count: p.lines })) : null);
+        }
+        return h('td', { ...base, class: 'editable tcell-note', title: hasNote ? n.note + '\n\n' + localized('Click, double-click, or press Enter to edit the note') : localized('Double-click, press Enter, or type to add a note') }, body);
       }
       if (c.kind === 'flag') {
         const on = m.attrs[c.key] !== undefined;
@@ -304,9 +322,11 @@ function render() {
       // A click on text in the node column edits it with the cursor there. Other columns, and the space outside the
       // text, only select.
       const textEl = cell && cols[Number(cell.dataset.col)]?.kind === 'text' ? e.target.closest('.text') : null;
-      const caret = textEl ? caretOffsetAt(textEl, e.clientX, e.clientY) : null;
+      const noteEl = cell && cols[Number(cell.dataset.col)]?.kind === 'note' ? e.target.closest('.tnote, .tnote-preview') : null;
+      const caret = textEl ? caretOffsetAt(textEl, e.clientX, e.clientY) : noteEl && noteEl.matches('.tnote') ? caretOffsetAt(noteEl, e.clientX, e.clientY) : null;
       if (cur.length !== 1 || cur[0] !== n.id) select([n.id]); else setActive(active, { scroll: false });
       if (textEl) requestAnimationFrame(() => beginEdit(n.id, { caret }));
+      else if (noteEl) requestAnimationFrame(() => beginEditNote(n.id, { caret }));
     });
     tr.addEventListener('dblclick', (e) => {
       const cell = e.target.closest('td[data-col]');
@@ -322,10 +342,12 @@ function render() {
   setClampVars(host);
   if (ds.tableNodeWidth > 0) host.style.setProperty('--tcol-w', ds.tableNodeWidth + 'px'); else host.style.removeProperty('--tcol-w');
   host.classList.toggle('tcol-fixed', ds.tableNodeWidth > 0);
-  host.replaceChildren(h('div', { class: 'table-info' },
+  const info = h('div', { class: 'table-info' },
     h('button', { class: 'mini tcols-btn', title: localized('Choose which columns to show. You can also hide columns by right-clicking a heading.'), onclick: (e) => openColumnsPanel(e.currentTarget) }, localized('Columns…') + (hidden.size ? localized(' ({count} hidden)', { count: hidden.size }) : '')), ' ',
     h('b', {}, tn('{count} items', list.length)), localized(' / {count} total ', { count: S.index.size }),
-    h('span', { class: 'muted' }, localized('Click a cell to select it. Press Enter or F2, double-click, or type to edit. For Japanese input, press Enter first. Use the arrow keys or Tab to move, and Delete to clear the value. Click ☐ to toggle a tag. Click a heading to sort. Gray columns contain automatic values.'))), table);
+    h('span', { class: 'muted' }, localized('Click a cell to select it. Press Enter or F2, double-click, or type to edit. For Japanese input, press Enter first. Use the arrow keys or Tab to move, and Delete to clear the value. Click ☐ to toggle a tag. Click a heading to sort. Gray columns contain automatic values.')));
+  viewZoom.syncRender(info, table);
+  host.replaceChildren(info, table);
   markClamped(table, (t) => t.closest('tr').dataset.id, (id) => { if (!(S.ui.selection || []).includes(id)) select([id]); });
   host.scrollTop = top; host.scrollLeft = left;
   if (active) setActive(active, { scroll: false });
@@ -349,11 +371,69 @@ function reveal(id) {
 const REBUILD = ['view', 'map', 'filter', 'sort', 'selFilter', 'branchFilters', 'branchFocus', 'display', 'layout'];
 on('ui', (patch) => {
   if (!host || S.ui.view !== 'table') return;
-  if (host.querySelector('td input, td select')) return; // Do not redraw while a cell is being edited
+  if (patch && 'viewport' in patch) viewZoom.apply();
+  if (host.querySelector('td input, td select, td .tnote-edit')) return; // Do not redraw while a cell is being edited or viewed
   if (patch && 'view' in patch) active = null;
   if (!patch || REBUILD.some((k) => k in patch)) { render(); if (colsPanel && (!patch || 'display' in patch)) colsPanel.draw(); return; }
   if ('selection' in patch) syncSelection(); // Selection only: update the color and border
 });
-on('sel-preview', () => { if (host && S.ui.view === 'table' && !host.querySelector('td input, td select')) syncSelection(); }); // Unsaved selection while a key is held down
+on('map-zoom', (z) => viewZoom.apply(z));
+on('sel-preview', () => { if (host && S.ui.view === 'table' && !host.querySelector('td input, td select, td .tnote-edit')) syncSelection(); }); // Unsaved selection while a key is held down
 
-registerView({ id: 'table', get name() { return localized('Table'); }, mount, render, navigate, reveal, onKey, textElement: (id) => host.querySelector(`tr[data-id="${id}"] .text`) });
+function tableNoteElement(id, { readOnly = false, onPinToggle, onCopy } = {}) {
+  const td = host.querySelector(`tr[data-id="${CSS.escape(id)}"] td.tcell-note`);
+  const n = S.index.get(id)?.node;
+  if (!td || !n) return null;
+  td.classList.add('editing');
+  const box = h('div', { class: 'tnote-edit', tabindex: readOnly ? '-1' : null }, n.note || '');
+  const copyBtn = h('button', {
+    class: 'mini', 'data-key': 'note-copy', 'data-keep-draft': '1',
+    'aria-label': localized('Copy note'), title: localized('Copy the note to the clipboard'),
+    onpointerdown: (e) => e.preventDefault(),
+    onclick: () => onCopy?.(),
+  }, localized('⧉ Copy'));
+  const pinBtn = readOnly ? null : h('button', {
+    class: 'mini pin-btn', 'data-key': 'note-pin', 'data-keep-draft': '1',
+    title: localized('Pin the note to show it on the map. The layout adjusts to fit.'),
+    onpointerdown: (e) => e.preventDefault(),
+    onclick: () => onPinToggle?.(),
+  }, localized('📌 Pin'));
+  const keysBox = h('span', { class: 'me-keys' });
+  const bar = h('div', { class: 'note-edit-bar', 'data-keep-draft': '1' }, copyBtn, pinBtn, keysBox);
+  td.replaceChildren(box, bar);
+  box._setPinUI = (pinned, hasText) => {
+    copyBtn.disabled = !hasText;
+    if (pinBtn) {
+      pinBtn.textContent = pinned ? localized('📌 Pinned (unpin)') : localized('📌 Pin');
+      pinBtn.classList.toggle('on', !!pinned);
+    }
+  };
+  const cleanup = () => {
+    if (readOnly) {
+      document.removeEventListener('pointerdown', onAway, true);
+      box.removeEventListener('keydown', onEsc);
+    }
+    td.classList.remove('editing');
+    box._onEditEnd = null;
+    if (readOnly) render();
+  };
+  const onAway = (e) => { if (!td.contains(e.target)) cleanup(); };
+  const onEsc = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cleanup(); } };
+  box._onEditEnd = cleanup;
+  if (readOnly) {
+    keysBox.replaceChildren(keyHints([[localized('Esc / click outside'), localized('Close')]]));
+    box._setPinUI(!!n.notePinned, !!(n.note || '').trim());
+    document.addEventListener('pointerdown', onAway, true);
+    box.addEventListener('keydown', onEsc);
+    box.focus({ preventScroll: true });
+  } else {
+    box._onLongMode = (long, switched) => {
+      const keys = keyHints(noteEditKeyHints(long));
+      keysBox.replaceChildren(...(long && switched ? [h('div', { class: 'mh-switched', role: 'status' }, localized('The note now has a line break. Save with '), h('kbd', {}, 'Ctrl+Enter'))] : []), keys);
+    };
+  }
+  revealCell(td);
+  return box;
+}
+
+registerView({ id: 'table', get name() { return localized('Table'); }, mount, render, navigate, reveal, onKey, textElement: (id) => host.querySelector(`tr[data-id="${id}"] .text`), noteElement: tableNoteElement });

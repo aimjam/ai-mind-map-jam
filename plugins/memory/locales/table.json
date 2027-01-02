@@ -298,7 +298,6 @@
   {"en":"Look at the surface of this map and mark candidates for tidying with the tag Memory = candidate. Consider finished branches, temporary nodes (Memory = temporary) no longer needed, and contents (done, no longer necessary, or old notes covered by newer knowledge). Never choose in use, established, ⭐, or pinned nodes. Show the list when done.","ja":"このマップの表層を見て、整理の候補にタグ「記憶＝候補」を付けて。判断材料: 完了した枝・用が済んだ「一時」・中身（対応済み・不要になった・新しい知識と重なった古いメモ）。「常用」「定着」・⭐・ピン止めは候補にしない。付けたら一覧を見せる"},
   {"en":"Click to show details below","ja":"クリックで下に詳しく出す"},
   {"en":"Note:\n{note}","ja":"メモ:\n{note}"},
-  {"en":"Drag to resize the window (double-click to restore the size)","ja":"ドラッグで小窓の大きさを変える（ダブルクリックで元の大きさ）"},
   {"en":"Former parent: {path}","ja":"当時の親: {path}"},
   {"en":"Click to select this node on the map","ja":"クリックでマップのこのノードを選ぶ"},
   {"en":"(not on the surface now)","ja":"（今は表層にありません）"},

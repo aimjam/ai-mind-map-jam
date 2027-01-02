@@ -1,13 +1,14 @@
 // Small pop-up windows for tags and icons (icons are tags too), comments to AI, and branch filters.
 // They apply to the selected nodes and stay open for further changes. Clicking another node moves the target there,
 // so that many nodes can be edited in turn. Esc or a click outside the nodes closes them.
-import { S, on, emit, act, h, views, allAttrKeys, selectedNodes, firstSelected, notify, copyText, commentPresets, commentCount, TAG_COLOR, toggleTagFilter, tagFiltered, calcMap, toggleValueFilter, valueFiltered, sysFilterValue, sysFilterWhat, branchPanels, knownTagList, pluginChoicesFor, safeRender, pluginErrors, selTops, branchFilterRaw, setBranchFilter, selFilterRaw, setSelFilter, filterLabel, isLiveFormula, attachInputAssists, keyHints, systemLabel, systemDescription, tagValueText, tagText, tagPrefix, tagPath, enteredTag } from '/app/core.js';
+import { S, on, emit, act, h, views, allAttrKeys, selectedNodes, firstSelected, notify, commentPresets, commentCount, TAG_COLOR, toggleTagFilter, tagFiltered, calcMap, toggleValueFilter, valueFiltered, sysFilterValue, sysFilterWhat, branchPanels, knownTagList, pluginChoicesFor, safeRender, pluginErrors, selTops, branchFilterRaw, setBranchFilter, selFilterRaw, setSelFilter, filterLabel, isLiveFormula, attachInputAssists, keyHints, systemLabel, systemDescription, tagValueText, tagText, tagPrefix, tagPath, enteredTag, structOn } from '/app/core.js';
+import { choices } from '/app/choices.js';
 import { valueField as attrValueField, openLongTextEditor } from '/app/valuefield.js';
 import { editInPlace } from '/app/inline.js';
 import { colorButton, tagColorDot, valueColorDot } from '/app/colorpick.js';
-import { SYSTEM_TAGS, isFormulaValue, isIconKey, attrValueText, parseAttrValue, oneLine, commentTarget, isEmptyFilter, cleanLink, isLocalLink, isSystemKey, isNumberType, ATTR_TYPES, splitAttrOptions } from '/shared/model.js';
+import { SYSTEM_TAGS, isFormulaValue, isIconKey, attrValueText, parseAttrValue, oneLine, commentTarget, isEmptyFilter, cleanLink, isLocalLink, isSystemKey, isNumberType, ATTR_TYPES, splitAttrOptions, branchFoldState, branchFoldOps } from '/shared/model.js';
 import { openDialog, askConfirm } from '/app/dialog.js';
-import { saveField } from '/app/conflict.js';
+import { beginEditNote } from '/app/actions.js';
 import { openShowRules, tagDisplaySelect, tagDisplayValue, tagRuleDecisionButton } from '/app/showrules.js';
 import { openFileDialog } from '/app/filedialog.js';
 import { IS_VIEW } from '/app/subwindow.js';
@@ -827,52 +828,11 @@ export function openGroupPicker(anchor) {
 }
 
 // ---------- Notes ----------
-// Opened from 📝 on a node or the context menu. Changes are saved when the window closes, the field loses focus,
-// or another node is selected, so Esc does not lose them. Empty text removes the note.
-export function openNoteEditor(anchor) {
-  let id = null, original = '', map = null;
-  open(anchor, localized('Note'), (body) => {
-    const label = h('div', { class: 'pop-label' });
-    // Pin: keep the note visible on the map (read-only) without focus. It affects the layout.
-    const pin = h('button', { class: 'mini pin-btn', title: localized('Pin the note to show it on the map. The layout adjusts to fit.'), onclick: () => togglePin() }, localized('📌 Pin'));
-    const ta = h('textarea', { class: 'note-edit', 'data-key': 'note', rows: 7, readonly: IS_VIEW || null, placeholder: IS_VIEW ? localized('This node has no note') : localized('Enter details, sources, or URLs. Leave blank to remove the note.') });
-    const copy = h('button', { class: 'mini', 'data-key': 'note-copy', 'aria-label': localized('Copy note'), title: localized('Copy the note to the clipboard'),
-      disabled: true, onpointerdown: (e) => e.preventDefault(), onclick: () => copyText(ta.value, localized('Note')) }, localized('⧉ Copy'));
-    const syncCopy = () => { copy.disabled = !ta.value.trim(); };
-    ta.addEventListener('input', syncCopy);
-    const togglePin = () => {
-      if (!id) return;
-      save(); // Save the current text before changing the pin
-      const n = S.index.get(id)?.node;
-      if (!n) return;
-      if (!n.notePinned && !ta.value.trim()) { notify(localized('Add a note before pinning it'), 'warn'); return; }
-      act('update_node', { map, id, notePinned: !n.notePinned });
-    };
-    const unchanged = () => ta.value === original.replace(/\r\n?/g, '\n');
-    const save = () => {
-      if (IS_VIEW || !id || unchanged()) return;
-      const v = ta.value.replace(/\s+$/, '');
-      if (v !== original) { saveField({ map, id, field: 'note', value: v, original }).then((ok) => { if (!ok) refresh(); }); original = v; } // If saving fails, a window opens, so this field returns to the current note
-    };
-    trackWindowDraft(ta, () => !unchanged());
-    ta.addEventListener('blur', () => { if (!awayConfirmationPending(ta)) save(); });
-    body.append(h('div', { class: 'list-row np-head' }, label, h('span', { class: 'list-row' }, copy, IS_VIEW ? null : pin)), ta,
-      h('div', { class: 'pop-foot muted' }, IS_VIEW ? localized('Click another node to switch to its note.') : localized('Notes save automatically. Click another node to switch to its note.')));
-    if (!IS_VIEW) body.append(h('div', { class: 'list-row' }, confirmAction(h('button', { onclick: closePicker }, localized('Save and close')))));
-    const refresh = () => {
-      const n = firstSelected();
-      if (!n) return;
-      if (n.id !== id) { save(); id = n.id; map = S.ui.map; original = n.note || ''; ta.value = original; ta.rows = Math.min(22, Math.max(7, original.split('\n').reduce((sum, l) => sum + Math.max(1, Math.ceil(l.length / 26)), 1))); } // Long notes get more room
-      else if (unchanged() && (n.note || '') !== original) { original = n.note || ''; ta.value = original; } // Show changes by others, such as an AI, unless there are unsaved edits
-      syncCopy();
-      label.textContent = localized('Note for “{value1}”', { value1: (oneLine(n.text, 30)) }) + (S.ui.selection.length > 1 ? localized(' (first selected node)') : '');
-      pin.textContent = n.notePinned ? localized('📌 Pinned (unpin)') : localized('📌 Pin');
-      pin.classList.toggle('on', !!n.notePinned);
-    };
-    refresh();
-    setTimeout(() => { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }, 0);
-    return { refresh, onClose: (reason) => { if (reason === 'explicit') save(); } };
-  }, { cls: 'wide', single: true });
+// Editing now happens directly in the current view (beginEditNote in app/actions.js).
+// Keep openNoteEditor as a compatibility wrapper for plugins.
+export function openNoteEditor() {
+  const n = firstSelected();
+  if (n) beginEditNote(n.id);
 }
 
 /**
@@ -966,20 +926,50 @@ export function openBranchFilter(anchor) {
     return { refresh: draw, onClose: () => { const p = usedPanel; usedPanel = null; if (p?.close) { try { p.close(); } catch (err) { pluginErrors.report(p.plugin, err); } } } };
   }, { cls: 'wide analysis-pop', single: true });
 }
+/**
+ * Compact level fold/expand buttons for descendant branches, reusing choices() and set_collapsed/batch.
+ * Hidden while Arrange mode is active or when nothing under roots can be folded.
+ */
+export function branchFoldControl(roots) {
+  if (!roots?.length || structOn()) return null;
+  const allowZero = roots.every((n) => n !== S.doc?.root);
+  const st = branchFoldState(roots, { allowZero });
+  if (!st.hasFoldable) return null;
+  const items = [];
+  if (allowZero) items.push([0, localized('Fold'), localized('Collapse this branch')]);
+  for (let d = 1; d <= st.maxDepth; d++) {
+    items.push([d, String(d), d === 1 ? localized('Show direct children only') : localized('Show up to {depth} levels below', { depth: d })]);
+  }
+  items.push(['all', localized('All'), localized('Expand all descendants')]);
+  // Defer so that a synchronous redraw (e.g. in a view-only window) does not detach the clicked button
+  // before the outside-click handler runs.
+  const apply = (level) => setTimeout(() => {
+    const op = branchFoldOps(roots, level, { allowZero });
+    if (op) act(op.tool, op.args);
+  }, 0);
+  return h('div', { class: 'an-fold' },
+    h('span', { class: 'an-fold-label', title: localized('Fold or expand descendants by level (Ctrl+Z to undo)') }, localized('Levels')),
+    choices('branch-fold', items, undefined, apply));
+}
+
 /** Simple filter used without a plugin: filters the branch or selection by text only. */
 function simpleBranchFilter(target, onChange) {
   const isSel = typeof target === 'object' && !!target?.sel;
-  let sc, what;
+  let sc, what, roots;
   if (isSel) {
     const tops = selTops(target.sel), ids = tops.map((n) => n.id);
     sc = { get: () => selFilterRaw(), set: (f) => setSelFilter(f, ids) };
     what = localized('the {value1} selected nodes and their descendants', { value1: (tops.length) });
+    roots = tops;
   } else {
+    const root = S.index.get(target)?.node;
     sc = { get: () => branchFilterRaw(target) || {}, set: (f) => setBranchFilter(target, f) };
-    what = localized('descendants of “{value1}”', { value1: (oneLine(S.index.get(target)?.node.text, 30)) });
+    what = localized('descendants of “{value1}”', { value1: (oneLine(root?.text, 30)) });
+    roots = root ? [root] : [];
   }
   const f = sc.get(), active = !isEmptyFilter(f);
   return h('div', { class: 'analysis simple-bf' },
+    branchFoldControl(roots),
     h('p', { class: 'muted small' }, localized('Filter text within {value1}. The filter panel controls display and highlighting. The filter stays active after this window closes.', { value1: (what) })),
     h('input', { type: 'search', 'data-key': 'an-text', value: f.text || '', placeholder: localized('Filter by text'),
       oninput: (e) => { sc.set({ ...sc.get(), text: e.target.value.trim() }); onChange(); } }),

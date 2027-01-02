@@ -10,6 +10,7 @@
 // sends the status shown in map.plugins of get_state.
 // See plugins/README.md for how to write a plugin.
 import * as core from '/app/core.js';
+import { withIcons } from '/app/icons.js';
 import { S, on, call, act, setUI, h, notify, select, emit, reportError, registerLayout, registerView, registerCommand, registerInspectorSection, registerDecorator, registerFilterSection, registerBranchPanel, registerEmbed, registerChipFilter, registerLongTextRule, registerValueChoices, registerMenuItem, registerCompute, registerInputAssist, registerLeftTab, registerNodeButton, registerTargetAction, registerKeyBinding, registerBarItem, registerEditorAssist, registerService, pluginErrors } from '/app/core.js';
 import { pasteToAgent, agentReady } from '/app/panels/terminal.js';
 import * as actions from '/app/actions.js';
@@ -348,7 +349,7 @@ export function pluginGroup() {
       h('label', { class: 'ds-check' },
         h('input', { type: 'checkbox', checked: !!m.on, disabled: !!m.error && !m.on, 'data-key': 'pl:' + m.id, onchange: (e) => toggle(m, e.target.checked) }),
         ' ', h('b', {}, nameOf(m.id)), h('span', { class: 'pl-state muted small' }, '　' + state)),
-      m.description ? h('div', { class: 'ds-help' }, m.description) : null,
+      m.description ? h('div', { class: 'ds-help' }, withIcons(m.description)) : null,
       running && displayOptions.has(m.id) ? (() => { try { return h('div', { class: 'pl-opts' }, displayOptions.get(m.id).render()); } catch (err) { pluginErrors.report(m.id, err); return null; } })() : null,
       running && settingsPanels.has(m.id) ? h('button', { class: 'mini', onclick: () => openPluginSettings(m) }, localized('Settings…')) : null,
       m.requires?.length ? h('div', { class: 'ds-help' }, localized('Requires: {names}', { names: localeJoin(m.requires.map(nameOf)) })) : null,

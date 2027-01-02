@@ -8,8 +8,8 @@ import { inlineInput } from '/app/inline.js';
 import { isSystemKey, isLocalLink, cleanLink, webLink, linkLooksFile, linkIsImage, linkExt, showRules } from '/shared/model.js';
 import { imageInfo, imageError, loadImage, reloadImage, fitSize, openImageViewer, attachHoverPreview } from '/app/imageview.js';
 import { openLocalLink, canLaunch, isBlockedFile, linkIcon } from '/app/launch.js';
-import { openTagPicker, openSysTagPicker, openBranchFilter, openNoteEditor } from '/app/pickers.js';
-import { editing, beginEdit, caretOffsetAt, toggleCollapse, nodeMenu, showMenu, panelMenuItem, addChild, addSibling, finishEditKeep, editKeyHints, LONG_TAG, askAICheck, openLinkFile } from '/app/actions.js';
+import { openTagPicker, openSysTagPicker, openBranchFilter } from '/app/pickers.js';
+import { editing, beginEdit, beginEditNote, caretOffsetAt, toggleCollapse, nodeMenu, showMenu, panelMenuItem, addChild, addSibling, finishEditKeep, editKeyHints, noteEditKeyHints, LONG_TAG, askAICheck, openLinkFile } from '/app/actions.js';
 import { perfAdd } from '/app/perf.js';
 import { groupActions, groupMenuItems } from '/app/struct.js';
 import { isGroupId } from '/shared/struct.js';
@@ -163,7 +163,7 @@ function nodeEl(v, color) {
       quick(e, n.id, (a) => openTagPicker(a, { focusKey: key }));
     } }, chips) : null,
     decorationsFor('marks', n, v), // Plugin marks, such as 💬N for comments to AI, after the chips and before 📝
-    note ? h('span', { class: 'mark note', title: localized('Note (click to edit):\n{note}', { note: n.note }), onpointerdown: stop, onclick: (e) => quick(e, n.id, openNoteEditor) }, '📝') : null,
+    note ? h('span', { class: 'mark note', title: localized('Note (click to edit):\n{note}', { note: n.note }), onpointerdown: stop, onclick: (e) => quick(e, n.id, () => beginEditNote(n.id)) }, '📝') : null,
     // Link: click to open a new tab. As with ordinary links, it can be dragged to the tab bar or window of another
     // browser.
     // Pressing it does not start a map drag or selection, and the browser handles the drag.
@@ -183,8 +183,16 @@ function nodeEl(v, color) {
     // Plugin frames, between the text and the note (plugins/image/ draws pinned images). They are part of the node
     // size in the layout.
     emb.map((e) => h('span', { class: 'nembed-row' }, embedBox(n, e))), // Full-width wrapper, so that each frame starts on a new line
-    // Pinned note: stays on the map, read-only; click to edit. It is part of the node size in the layout.
-    note && n.notePinned ? h('span', { class: 'npin', title: localized('Pinned note (click to edit)'), onpointerdown: stop, onclick: (e) => quick(e, n.id, openNoteEditor) }, n.note) : null,
+    // Pinned note (or all notes when Show all notes is on): stays on the map; click to edit directly.
+    note && (n.notePinned || ds.notesAll) ? h('span', {
+      class: 'npin' + (n.notePinned ? '' : ' npin-all'),
+      title: n.notePinned ? localized('Pinned note (click to edit)') : localized('Note (click to edit)'),
+      onpointerdown: stop,
+      onclick: (e) => {
+        const caret = !getSelection()?.toString() ? caretOffsetAt(e.currentTarget, e.clientX, e.clientY) : null;
+        quick(e, n.id, () => beginEditNote(n.id, { caret }));
+      },
+    }, n.note) : null,
   );
   if (tp) { el.querySelector('.text').after(h('span', { class: 'nbreak' })); el.append(pinButton(n.id, true)); } // The button goes at the right end of the row below the text, like the "…" button
   if (peeks.length) el.append(h('span', { class: 'tags-peek', onpointerdown: stop }, peeks));
@@ -202,7 +210,7 @@ function nodeEl(v, color) {
   const acts = ds.btnAll === false ? [] : [
     ds.btnTag !== false ? h('button', { title: localized('Edit tags, attributes, and icons (Ctrl+Shift+3)'), onclick: (e) => keep(e, (a) => openTagPicker(a)) }, h('small', {}, '+'), localized('Tags')) : null,
     // Plugin buttons, such as the one that adds a comment to AI (nodeButtons in app/core.js)
-    ...nodeButtons.filter((b) => { try { return ds[nodeButtonKey(b)] !== false && (!b.show || b.show(ds)); } catch { return false; } }).map((b) => h('button', { title: b.title || '', onclick: (e) => keep(e, (a) => b.run(a, n)) }, b.label)),
+    ...nodeButtons.filter((b) => { try { return ds[nodeButtonKey(b)] !== false && (!b.show || b.show(ds)); } catch { return false; } }).map((b) => h('button', { title: b.title || '', onclick: (e) => keep(e, (a) => b.run(a, n)) }, [b.label].flat().map((x) => (x instanceof Node ? x.cloneNode(true) : x)))), // Every node needs its own copy of an element
     ds.btnCheck !== false ? h('button', { title: localized('Ask AI to check (Ctrl+Shift+K). Sends “Check this” with the parents, siblings, and children after 3 seconds. Move the mouse or press a key to cancel.'), onclick: (e) => keep(e, () => askAICheck()) }, localized('AI check')) : null,
     ds.btnChild !== false ? h('button', { title: localized('Add child node (Tab)'), onclick: (e) => keep(e, () => addChild()) }, h('small', {}, '+'), localized('Children')) : null,
     ds.btnSibling !== false && v.depth > 0 ? h('button', { title: localized('Add sibling node (Enter)'), onclick: (e) => keep(e, () => addSibling()) }, h('small', {}, '+'), localized('Sibling')) : null,
@@ -1000,8 +1008,10 @@ const vp = () => S.ui.viewport || { x: 0, y: 0, zoom: 1 };
 let appliedZoom;
 function applyViewport() {
   const v = vp();
-  canvas.style.transform = `translate(${v.x}px, ${v.y}px) scale(${v.zoom})`;
-  updateBars(); editOverlay?.place();
+  if (canvas) {
+    canvas.style.transform = `translate(${v.x}px, ${v.y}px) scale(${v.zoom})`;
+    updateBars(); editOverlay?.place();
+  }
   if (v.zoom !== appliedZoom) {
     appliedZoom = v.zoom;
     emit('map-zoom', v.zoom);
@@ -1014,45 +1024,8 @@ function applyViewport() {
 // app/actions.js handles
 // its keys (Enter, Esc, Tab), and _onEditEnd cleans up. The box follows the map when it moves (applyViewport).
 let editOverlay = null;
-function mapEditElement(id) {
-  const v = pos.get(id), src = v?.el.querySelector('.text'), n = S.index.get(id)?.node;
-  if (!src || !n) return null;
-  editOverlay?.end();
-  const ov = h('div', { class: 'text map-edit', spellcheck: 'false' }, n.text);
-  const hint = h('div', { class: 'map-edit-hint' });
-  const cur = () => pos.get(id)?.el || v.el; // The new node element after a redraw
-  const place = () => {
-    const el = cur(), t = el.querySelector('.text') || src, tr = t.getBoundingClientRect();
-    // Start from the node width at 100% (offsetWidth ignores zoom) and scale it with the editor's text size (13px
-    // gives 1).
-    // Widen it to fit the longest line, also while typing. Wrap beyond the maximum editor width on the Display tab. The
-    // minimum is 320px.
-    const ds = displaySettings(), fs = ds.editFontSize || 13, maxW = Math.max(320, ds.editMaxWidth || 900);
-    const w = Math.round(Math.max(320, Math.min(innerWidth - 32, maxW, Math.max(el.offsetWidth * fs / 13, contentWidth()))));
-    // Keep the box inside the drawing area (#stage), leaving room for the hint below. Move it up if it does not fit
-    // below.
-    const sr = host.getBoundingClientRect(), M = 8, hintGap = 4;
-    const width = Math.max(1, Math.min(w, sr.width - M * 2));
-    ov.style.left = hint.style.left = Math.max(sr.left + M, Math.min(sr.right - width - M, tr.left - 8)) + 'px';
-    hint.style.maxWidth = width + 'px';
-    const hintSpace = hint.offsetHeight + hintGap;
-    ov.style.width = width + 'px';
-    ov.style.maxHeight = Math.max(1, Math.min(innerHeight * 0.6, sr.height - hintSpace - M * 2)) + 'px';
-    const oh = ov.offsetHeight;
-    ov.style.top = Math.max(sr.top + M, Math.min(sr.bottom - oh - hintSpace - M, tr.top - 6)) + 'px';
-    t.style.visibility = 'hidden'; // Hide the text underneath, so that it does not show twice
-    hint.style.top = ov.getBoundingClientRect().bottom + hintGap + 'px';
-  };
-  // Key hints below the box. The keys depend on whether the text is long (long text tag or line breaks), so beginEdit
-  // switches them through _onLongMode.
-  ov._onLongMode = (long, switched) => { // switched: a line break was just added and the text is now long
-    const keys = keyHints(editKeyHints(long));
-    if (long) keys.prepend(h('span', { class: 'tag mh-mode', style: { '--tc': tagColor(LONG_TAG) } }, LONG_TAG));
-    hint.replaceChildren(...(long && switched ? [h('div', { class: 'mh-switched', role: 'status' }, localized('This is now long text because it has a line break. Save with '), h('kbd', {}, 'Ctrl+Enter'))] : []), keys);
-    place();
-  };
-  const ro = new ResizeObserver(() => place()); // When typing changes the height, reposition the box and its hints within the area
-  // Hidden element that measures the longest line: its unwrapped width plus padding and scrollbar
+function mountMapOverlay(id, v, { ov, hint, getAnchor, onCleanup, trackInput = true }) {
+  const cur = () => pos.get(id)?.el || v.el;
   const meas = h('div', { class: 'map-edit-measure', 'aria-hidden': 'true' });
   function contentWidth() {
     const cs = getComputedStyle(ov);
@@ -1060,8 +1033,33 @@ function mapEditElement(id) {
     meas.textContent = (ov.innerText || '').replace(/\n$/, '') || ' ';
     return meas.offsetWidth + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 18;
   }
-  ov.addEventListener('input', () => place()); // Widen the box as a line grows
-  const me = { id, place, end: () => { ov.remove(); hint.remove(); meas.remove(); ro.disconnect(); for (const t of [src, cur().querySelector('.text')]) t?.style.removeProperty('visibility'); if (editOverlay === me) editOverlay = null; } };
+  const place = () => {
+    const el = cur();
+    const { anchor, leftOffset = 0, topPref } = getAnchor(el);
+    const ar = anchor.getBoundingClientRect();
+    const ds = displaySettings(), fs = ds.editFontSize || 13, maxW = Math.max(320, ds.editMaxWidth || 900);
+    const w = Math.round(Math.max(320, Math.min(innerWidth - 32, maxW, Math.max(el.offsetWidth * fs / 13, contentWidth()))));
+    const sr = host.getBoundingClientRect(), M = 8, hintGap = 4;
+    const width = Math.max(1, Math.min(w, sr.width - M * 2));
+    ov.style.left = hint.style.left = Math.max(sr.left + M, Math.min(sr.right - width - M, ar.left + leftOffset)) + 'px';
+    hint.style.maxWidth = width + 'px';
+    const hintSpace = hint.offsetHeight + hintGap;
+    ov.style.width = width + 'px';
+    ov.style.maxHeight = Math.max(1, Math.min(innerHeight * 0.6, sr.height - hintSpace - M * 2)) + 'px';
+    const oh = ov.offsetHeight;
+    ov.style.top = Math.max(sr.top + M, Math.min(sr.bottom - oh - hintSpace - M, topPref(ar))) + 'px';
+    hint.style.top = ov.getBoundingClientRect().bottom + hintGap + 'px';
+  };
+  const ro = new ResizeObserver(() => place());
+  if (trackInput) ov.addEventListener('input', () => place());
+  const me = {
+    id, place,
+    end: () => {
+      onCleanup?.(cur());
+      ov.remove(); hint.remove(); meas.remove(); ro.disconnect();
+      if (editOverlay === me) editOverlay = null;
+    },
+  };
   ov._onEditEnd = me.end;
   ov.addEventListener('wheel', (e) => {
     e.stopPropagation();
@@ -1069,11 +1067,103 @@ function mapEditElement(id) {
     e.preventDefault();
     const { dx, dy } = wheelScroll(e, ov);
     ov.scrollLeft += dx; ov.scrollTop += dy;
-  }, { passive: false }); // The plain wheel scrolls the editor
+  }, { passive: false });
   document.body.append(ov, hint, meas);
   ro.observe(ov);
   editOverlay = me;
   place();
+  return me;
+}
+function mapEditElement(id) {
+  const v = pos.get(id), src = v?.el.querySelector('.text'), n = S.index.get(id)?.node;
+  if (!src || !n) return null;
+  editOverlay?.end();
+  const ov = h('div', { class: 'text map-edit', spellcheck: 'false' }, n.text);
+  const hint = h('div', { class: 'map-edit-hint' });
+  const me = mountMapOverlay(id, v, {
+    ov, hint,
+    getAnchor: (el) => {
+      const t = el.querySelector('.text') || src;
+      t.style.visibility = 'hidden'; // Hide the text underneath, so that it does not show twice
+      return { anchor: t, leftOffset: -8, topPref: (ar) => ar.top - 6 };
+    },
+    onCleanup: (el) => { for (const t of [src, el.querySelector('.text')]) t?.style.removeProperty('visibility'); },
+  });
+  // Key hints below the box. The keys depend on whether the text is long (long text tag or line breaks), so beginEdit
+  // switches them through _onLongMode.
+  ov._onLongMode = (long, switched) => { // switched: a line break was just added and the text is now long
+    const keys = keyHints(editKeyHints(long));
+    if (long) keys.prepend(h('span', { class: 'tag mh-mode', style: { '--tc': tagColor(LONG_TAG) } }, LONG_TAG));
+    hint.replaceChildren(...(long && switched ? [h('div', { class: 'mh-switched', role: 'status' }, localized('This is now long text because it has a line break. Save with '), h('kbd', {}, 'Ctrl+Enter'))] : []), keys);
+    me.place();
+  };
+  return ov;
+}
+function mapNoteEditElement(id, { readOnly = false, onPinToggle, onCopy } = {}) {
+  const v = pos.get(id), n = S.index.get(id)?.node;
+  if (!v || !n) return null;
+  editOverlay?.end();
+  const ov = h('div', { class: 'text map-edit map-edit-note' + (readOnly ? ' readonly' : ''), spellcheck: 'false', tabindex: readOnly ? '-1' : null }, n.note || '');
+  const hint = h('div', { class: 'map-edit-hint has-actions', 'data-keep-draft': '1' });
+  const copyBtn = h('button', {
+    class: 'mini', 'data-key': 'note-copy', 'data-keep-draft': '1',
+    'aria-label': localized('Copy note'), title: localized('Copy the note to the clipboard'),
+    onpointerdown: (e) => e.preventDefault(),
+    onclick: () => onCopy?.(),
+  }, localized('⧉ Copy'));
+  const pinBtn = readOnly ? null : h('button', {
+    class: 'mini pin-btn', 'data-key': 'note-pin', 'data-keep-draft': '1',
+    title: localized('Pin the note to show it on the map. The layout adjusts to fit.'),
+    onpointerdown: (e) => e.preventDefault(),
+    onclick: () => onPinToggle?.(),
+  }, localized('📌 Pin'));
+  const actionsRow = h('div', { class: 'me-actions', 'data-keep-draft': '1' },
+    h('span', { class: 'muted' }, localized('Note')),
+    h('span', { class: 'grow' }),
+    copyBtn, pinBtn);
+  const keysBox = h('div', { class: 'me-keys' });
+  hint.append(actionsRow, keysBox);
+  ov._setPinUI = (pinned, hasText) => {
+    copyBtn.disabled = !hasText;
+    if (pinBtn) {
+      pinBtn.textContent = pinned ? localized('📌 Pinned (unpin)') : localized('📌 Pin');
+      pinBtn.classList.toggle('on', !!pinned);
+    }
+  };
+  let me = null;
+  const onAway = (e) => { if (!ov.contains(e.target) && !hint.contains(e.target)) me?.end(); };
+  const onEsc = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); me?.end(); } };
+  if (readOnly) {
+    keysBox.replaceChildren(keyHints([[localized('Esc / click outside'), localized('Close')]]));
+    ov._setPinUI(!!n.notePinned, !!(n.note || '').trim());
+  } else {
+    ov._onLongMode = (long, switched) => {
+      const keys = keyHints(noteEditKeyHints(long));
+      keysBox.replaceChildren(...(long && switched ? [h('div', { class: 'mh-switched', role: 'status' }, localized('The note now has a line break. Save with '), h('kbd', {}, 'Ctrl+Enter'))] : []), keys);
+      me?.place();
+    };
+  }
+  me = mountMapOverlay(id, v, {
+    ov, hint, trackInput: !readOnly,
+    getAnchor: (el) => {
+      const npin = el.querySelector(':scope > .npin');
+      if (npin) { npin.style.visibility = 'hidden'; return { anchor: npin, leftOffset: -8, topPref: (ar) => ar.top - 6 }; }
+      return { anchor: el, leftOffset: 0, topPref: (ar) => ar.bottom + 4 };
+    },
+    onCleanup: (el) => {
+      if (readOnly) {
+        document.removeEventListener('pointerdown', onAway, true);
+        ov.removeEventListener('keydown', onEsc);
+      }
+      el.querySelector(':scope > .npin')?.style.removeProperty('visibility');
+      v.el.querySelector(':scope > .npin')?.style.removeProperty('visibility');
+    },
+  });
+  if (readOnly) {
+    document.addEventListener('pointerdown', onAway, true);
+    ov.addEventListener('keydown', onEsc);
+    ov.focus({ preventScroll: true });
+  }
   return ov;
 }
 addEventListener('resize', () => editOverlay?.place());
@@ -1218,12 +1308,16 @@ function runCmd(c) {
   if (S.ui.view !== 'map' || !host?.clientWidth) { pendingCmd = c; return; }
   if (c.name === 'fit') fit(); else if (c.name === 'focus') focus(c.id);
 }
-// Zoom changes from the header are centered on the view.
+// Zoom changes from the header are centered on the view (or update the shared zoom while another view is active).
 export function setMapZoom(zoom) {
-  if (!host?.clientWidth || !Number.isFinite(zoom)) return;
+  if (!Number.isFinite(zoom)) return;
   const v = vp(), nextZoom = Math.max(MAP_MIN_ZOOM, Math.min(MAP_MAX_ZOOM, zoom));
   if (nextZoom === v.zoom) return;
-  setViewport(clampViewport(zoomViewportAt(v, nextZoom, host.clientWidth / 2, host.clientHeight / 2)));
+  if (S.ui.view === 'map' && host?.clientWidth) {
+    setViewport(clampViewport(zoomViewportAt(v, nextZoom, host.clientWidth / 2, host.clientHeight / 2)));
+  } else {
+    setViewport({ ...v, zoom: nextZoom });
+  }
 }
 
 function onWheel(e) {
@@ -1703,5 +1797,6 @@ registerView({
   // For direct text editing (called from beginEdit): open the full text of shortened nodes first, to edit with the
   // same width and wrapping
   textElement: (id) => mapEditElement(id), // Always edit in the box at the normal text size (mapEditElement above)
+  noteElement: mapNoteEditElement,
   navigate, fit, reveal, keepPlace,
 });

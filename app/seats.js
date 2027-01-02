@@ -47,7 +47,8 @@ export function openAddAI(anchor) {
     return () => {};
   }, { free: true, cls: 'seat-pop' });
 }
-async function endSeat(s) {
+/** End an AI after asking. */
+export async function endSeat(s) {
   const n = locksOf('ai:' + s.id).length;
   if (!s.ended && !(await askConfirm(t('End {name}', { name: seatName(s.id) }), [
     t('What happens: the conversation with this AI ends, also if it is working now.') + (n ? ' ' + tn('Its {count} locks are removed.', n) : ''),

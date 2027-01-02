@@ -23,12 +23,12 @@ export function memoryWindow(api, options, hooks) {
     h('strong', { class: 'grow', title: node?.text || S.ui.map }, node?.text || S.ui.map));
   const host = h('div', { class: 'mem-deep-content' });
   const panes = new Map();
-  let active, removeGrip;
-  const win = openWindow({ id: 'mem-deep', kind: 'dialog', cls: 'mem-deep-win', title: t('Deep originals'), note: t('Loading…'),
+  let active;
+  const win = openWindow({ id: 'mem-deep', kind: 'dialog', cls: 'mem-deep-win', resizable: true, title: t('Deep originals'), note: t('Loading…'),
     content: [header, host],
     hasDraft: () => [...panes.values()].some((p) => p.hasDraft?.()),
     isBusy: () => !!active?.isBusy?.(),
-    onClose: () => { for (const p of panes.values()) p.onClose?.(); removeGrip?.(); hooks.closed(); },
+    onClose: () => { for (const p of panes.values()) p.onClose?.(); hooks.closed(); },
   });
   const note = win.w.querySelector('.win-note');
   function change() {
@@ -56,7 +56,6 @@ export function memoryWindow(api, options, hooks) {
   mode.addEventListener('change', change);
   // Draw the contents after the caller has registered the window.
   queueMicrotask(() => { if (win.w.isConnected) change(); });
-  removeGrip = hooks.resize(win);
   return win;
 }
 

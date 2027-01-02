@@ -6,6 +6,7 @@ import { askConfirm, openDialog } from '/app/dialog.js';
 import { confirmAction } from '/app/window.js';
 import { tag, textTag, intentName } from '/app/aimessage.js';
 import { choices } from '/app/choices.js';
+import { icon } from '/app/icons.js';
 import { textFor } from '/shared/t.js';
 
 const { t, tn } = textFor(import.meta.url);
@@ -74,7 +75,7 @@ export default function (api) {
         h('input', { type: 'checkbox', checked: x.on, disabled: !x.take || !!s.busy, 'aria-label': x.title, onchange: (e) => run('select', { ids: [x.id], on: e.target.checked }) }),
         h('b', { class: 'nm-fname' }, x.title),
         h('span', { class: 'muted nm-badge' }, KIND[x.kind]),
-        button('💬', t('Ask AI about this item'), () => askItem(x))),
+        button(icon('comment'), t('Ask AI about this item'), () => askItem(x))),
       x.summary ? h('div', { class: 'gi-summary' }, x.summary) : null,
       h('div', { class: 'gi-details' },
         preview ? button(t('Preview'), x.title, (e) => {

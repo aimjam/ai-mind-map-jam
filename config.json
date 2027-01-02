@@ -5,7 +5,7 @@
   "defaultAgent": "claude",
   "agents": {
     "claude": { "label": "Claude", "command": "claude" },
-    "codex": { "label": "ChatGPT (Codex)", "command": "codex" },
+    "codex": { "label": "ChatGPT (Codex)", "command": "codex --no-daemon" },
     "antigravity": { "label": "Antigravity", "command": "agy" },
     "shell": { "label": "Shell", "commandWindows": "powershell.exe -NoLogo", "commandUnix": "bash -i", "command": "bash -i" }
   },

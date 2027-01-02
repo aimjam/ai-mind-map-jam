@@ -9,6 +9,7 @@
 // answered (modal: true) cover it.
 // kind differs only in placement: 'dialog' opens in the center, and 'popover' near its caller, which positions it.
 import { h, barItemsFor, keyHints } from '/app/core.js';
+import { resizeGrip } from '/app/resizegrip.js';
 import { showAs, textFor } from '/shared/t.js';
 
 const { t } = textFor(import.meta.url);
@@ -73,16 +74,18 @@ export function confirmAction(button) {
  * onClose: receives 'explicit' (ordinary closing), 'away' (outside click), or 'discard' (confirmed).
  * onKey: keys while this window is in front. Return true if handled, which also skips the default for Esc.
  * onReset: double-click on the bar. Centers the window by default.
+ * resizable: the user can change the size with a handle in the lower-right corner, and the size is remembered for the
+ * next time (by area). By default, windows in the center whose contents scroll in an nm-body (app/style.css).
  * @returns {{w:HTMLElement, body:HTMLElement, close:()=>void, requestClose:()=>void, raise:()=>void}|null}
  */
 export function openWindow({ id, kind = 'dialog', cls = '', area = id || cls.split(' ')[0] || kind, title = '', head = null, note = '', content = null, modal = false,
-  closeOnAway = true, awayIgnore = '', awayTrigger = '', hasDraft, isBusy, confirmOnClose = false, onClose, onKey, onReset } = {}) {
+  closeOnAway = true, awayIgnore = '', awayTrigger = '', hasDraft, isBusy, confirmOnClose = false, onClose, onKey, onReset, resizable } = {}) {
   if (id && document.getElementById(id)) return null;
   let closed = false;
   const previousFocus = document.activeElement;
   const me = { kind, onKey, modal, closeOnAway, awayIgnore, awayTrigger, hasDraft, isBusy, w: null };
   const drag = (e) => startDrag(e, w);
-  const reset = () => { delete w.dataset.moved; w.classList.remove('moved'); w.style.left = w.style.top = ''; if (onReset) onReset(); };
+  const reset = () => { delete w.dataset.moved; w.classList.remove('moved'); w.style.left = w.style.top = w.style.bottom = ''; if (onReset) onReset(); else if (kind === 'dialog') centerDialog(w); };
   const w = h('div', { class: `win win-${kind} ${kind === 'dialog' ? 'modal-body' : 'popover'}${cls ? ' ' + cls : ''}`, id, 'data-area': area, tabindex: -1,
     onkeydown: (e) => {
       e.stopPropagation(); // Keys inside the window do not reach the shortcuts of the map
@@ -107,6 +110,8 @@ export function openWindow({ id, kind = 'dialog', cls = '', area = id || cls.spl
   me.w = w;
   const cover = modal ? h('div', { class: 'win-cover', onpointerdown: (e) => { e.preventDefault(); w.focus(); } }) : null;
   function raise() {
+    // Never above a confirmation that is open, which would be hidden while it still covers the background
+    if (!modal && stack.slice(stack.indexOf(me) + 1).some((x) => x.modal) && stack.includes(me)) return;
     if (!stack.length || stack.every((x) => x === me)) zTop = 250; // With no other window open, reset the stacking order, so that it never exceeds 5000 (menus and tips)
     zTop = Math.min(zTop + 2, 4000);
     if (cover) cover.style.zIndex = zTop - 1;
@@ -120,7 +125,7 @@ export function openWindow({ id, kind = 'dialog', cls = '', area = id || cls.spl
     me.awayPrompt?.close();
     const hadFocus = w.contains(document.activeElement);
     const i = stack.indexOf(me); if (i >= 0) stack.splice(i, 1);
-    cover?.remove(); w.remove();
+    sizes.disconnect(); cover?.remove(); w.remove();
     onClose?.(reason);
     // If the focus is lost, return it to the window below or to where this was opened (or to the current view if that
     // is gone). Never take it from a new input field or from what was clicked outside
@@ -138,6 +143,16 @@ export function openWindow({ id, kind = 'dialog', cls = '', area = id || cls.spl
   me.dismiss = close;
   if (cover) document.body.append(cover);
   document.body.append(w);
+  if (resizable ?? (kind === 'dialog' && !modal && !!w.querySelector(':scope > .nm-body'))) makeResizable(w, area, raise, reset);
+  // Contents can arrive later, such as the list of maps. Until the user does something in the window, it stays centered.
+  // After that it only moves if it would leave the screen
+  let used = false;
+  const sizes = new ResizeObserver(() => { if (!w.dataset.moved) (used ? keepInView : centerDialog)(w); });
+  if (kind === 'dialog') {
+    for (const type of ['pointerdown', 'keydown']) w.addEventListener(type, () => { used = true; }, { capture: true, once: true });
+    centerDialog(w);
+    sizes.observe(w);
+  }
   stack.push(me);
   raise();
   if (kind === 'dialog' || modal) w.focus();
@@ -208,6 +223,8 @@ document.addEventListener('click', (e) => {
 document.addEventListener('keydown', (e) => {
   const top = stack[stack.length - 1];
   if (!top) return;
+  // A window that stays open beside the AI must not take the keys typed in its terminal, such as Esc, which stops the AI
+  if (!top.closeOnAway && !top.modal && e.target.closest?.('.term')) return;
   if (top.onKey?.(e)) return;
   if (e.key === 'Escape' && !e.isComposing && !e.target.classList?.contains('inline-edit')) { e.preventDefault(); e.stopImmediatePropagation(); top.close(); } // Do not pass it to other Esc handlers, such as comment mode
 }, true);
@@ -234,6 +251,57 @@ function startDrag(e, w) {
   const up = () => { w.classList.remove('dragging'); el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); };
   el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
 }
+
+// ---------- Resizing: drag the handle in the lower-right corner ----------
+const sizeKey = (area) => 'winSize:' + area;
+function savedSize(area) {
+  try { const s = JSON.parse(localStorage.getItem(sizeKey(area))); return s?.w > 0 && s.h > 0 ? s : null; } catch { return null; }
+}
+/** The size stays within the screen (.win.resizable in app/style.css), also if it was remembered on a larger one. */
+function makeResizable(w, area, raise, reset) {
+  const saved = savedSize(area), setMax = (x, y) => { w.style.setProperty('--win-max-w', x); w.style.setProperty('--win-max-h', y); };
+  w.classList.add('resizable');
+  if (saved) { w.style.width = saved.w + 'px'; w.style.height = saved.h + 'px'; }
+  resizeGrip(w, { inside: true, minW: 360, minH: 280, title: t('Drag to resize the window (double-click to restore the size)'),
+    onStart: () => {
+      raise();
+      // Keep the upper-left corner where it is, and the lower-right corner on the screen
+      const r = w.getBoundingClientRect(), x = Math.max(8, Math.min(r.left, innerWidth - r.width - 8)), y = Math.max(8, Math.min(r.top, innerHeight - r.height - 8));
+      w.classList.add('moved'); w.dataset.moved = '1';
+      w.style.left = x + 'px'; w.style.top = y + 'px'; w.style.bottom = 'auto';
+      setMax(`calc(100vw - ${x + 8}px)`, `calc(100vh - ${y + 8}px)`);
+    },
+    onEnd: (width, height) => {
+      if (width && height) { // Not after a click without dragging
+        const size = { w: w.offsetWidth, h: w.offsetHeight };
+        w.style.width = size.w + 'px'; w.style.height = size.h + 'px';
+        try { localStorage.setItem(sizeKey(area), JSON.stringify(size)); } catch { /* Works even if it cannot be remembered */ }
+      }
+      setMax('', '');
+    },
+    onReset: () => {
+      w.style.width = w.style.height = '';
+      try { localStorage.removeItem(sizeKey(area)); } catch { /* Nothing was remembered */ }
+      reset();
+    } });
+}
+
+/**
+ * Center a dialog on integer pixel coordinates so text avoids subpixel blur from translate(-50%, -50%).
+ * Leaves dataset.moved unset, which marks a window that the user has moved.
+ */
+export function centerDialog(w) {
+  if (!w?.isConnected || w.dataset.moved) return;
+  const ww = w.offsetWidth || 0, wh = w.offsetHeight || 0;
+  w.classList.add('moved');
+  w.style.bottom = 'auto';
+  w.style.left = Math.max(8, Math.round((innerWidth - ww) / 2)) + 'px';
+  const top = w.classList.contains('cmdp') ? Math.round(innerHeight * 0.12) : Math.round((innerHeight - wh) / 2);
+  w.style.top = Math.max(8, top) + 'px';
+}
+addEventListener('resize', () => {
+  for (const entry of stack) if (entry.kind === 'dialog' && !entry.w.dataset.moved) centerDialog(entry.w);
+});
 
 /** If the contents grow below the screen, move the window up as far as it fits. Centered windows need no adjustment. */
 export function keepInView(w) {

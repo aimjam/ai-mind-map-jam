@@ -7,6 +7,7 @@
 // After creation, the send dialog sends them together to the AI.
 // Files are linked as references with the source role and stay where they are.
 import { S, act, call, h, notify, on, service } from '/app/core.js';
+import { icon } from '/app/icons.js';
 import { commentBox } from '/app/commentbox.js';
 import { parseIntent, withIntent } from '/shared/model.js';
 // plugins/comments/ supplies the send dialog and preset editor. In maps where it is off, they are missing, so hide
@@ -121,7 +122,7 @@ function wizard(initialFiles, initialName = '') {
       } });
     } });
     function showCount() {
-      button.textContent = caption + (list.length ? ` ${list.length}` : '');
+      button.replaceChildren(h('span', {}, caption), list.length ? ` ${list.length}` : '');
       button.classList.toggle('has-cm', list.length > 0);
     }
     showCount();
@@ -149,7 +150,7 @@ function wizard(initialFiles, initialName = '') {
           h('span', {}, f.kind === 'folder' ? '📁' : '📄'),
           h('span', { class: 'nm-fname' }, h('b', {}, f.name), h('span', { class: 'muted nm-path', title: f.path }, f.path)),
           h('span', { class: 'muted nm-badge' }, f.kind === 'folder' ? localized('Folder') : importable(f) ? localized('Importable') : localized('Reference')),
-          commentButton(f.comments, localized('“{value}”', { value: f.name }), 'ref', '💬', localized('Write an AI comment about this reference')),
+          commentButton(f.comments, localized('“{value}”', { value: f.name }), 'ref', icon('comment'), localized('Write an AI comment about this reference')),
           h('button', { class: 'mini', title: localized('Remove this reference link. The file stays in place.'), onclick: () => { files = files.filter((x) => x !== f); draw(); } }, localized('Delete'))))
         : h('p', { class: 'muted' }, localized('You can create a map with a title and optional AI comments.')),
     ];

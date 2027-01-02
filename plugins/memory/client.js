@@ -10,12 +10,12 @@
 import * as L from './logic.js';
 import { DONE_VALUES_ENGLISH } from '/shared/reserved.js';
 import { setAttr, setText } from '/app/textplace.js';
+import { icon } from '/app/icons.js';
 import { textFor } from '/shared/t.js';
 import { memoryWindow } from './workspace.js';
 import { openMake } from './make-panel.js';
 import { openWindow, confirmAction } from '/app/window.js';
 import { wheelViewport } from '/app/mapwheel.js';
-import { resizeGrip } from '/app/resizegrip.js';
 import { askConfirm } from '/app/dialog.js';
 import { composeRequest, tag, textTag, nodeRef, intentName } from '/app/aimessage.js';
 import { pasteToAgent, defaultAgent } from '/app/panels/terminal.js';
@@ -255,36 +255,6 @@ export default function (api) {
     mm.style.setProperty('--map-dot', dotColor || '');
     mm.classList.toggle('no-dots', dots === false);
   }
-  function resizeDeepWindow(win) {
-    const { w } = win;
-    return resizeGrip(w, {
-      inside: true, minW: 360, minH: 230,
-      title: t('Drag to resize the window (double-click to restore the size)'),
-      onStart: () => {
-        win.raise();
-        const { left, top, width, height } = w.getBoundingClientRect();
-        const x = Math.max(8, Math.min(left, innerWidth - width - 8));
-        const y = Math.max(8, Math.min(top, innerHeight - height - 8));
-        w.classList.add('moved');
-        w.dataset.moved = '1';
-        w.style.left = `${x}px`;
-        w.style.top = `${y}px`;
-        w.style.setProperty('--mem-deep-max-w', `calc(100vw - ${x + 8}px)`);
-        w.style.setProperty('--mem-deep-max-h', `calc(100vh - ${y + 8}px)`);
-      },
-      onEnd: () => {
-        w.style.width = `${w.offsetWidth}px`;
-        w.style.height = `${w.offsetHeight}px`;
-        w.style.removeProperty('--mem-deep-max-w');
-        w.style.removeProperty('--mem-deep-max-h');
-      },
-      onReset: () => {
-        delete w.dataset.moved;
-        w.classList.remove('moved');
-        w.style.width = w.style.height = w.style.left = w.style.top = '';
-      },
-    });
-  }
   function dragDeepMap(frame, moveViewport) {
     let drag = null;
     frame.addEventListener('pointerdown', (e) => {
@@ -317,7 +287,7 @@ export default function (api) {
   function openMemory(node = null, mode = 'read', ids = null) {
     if (deepWin) { deepWin.raise(); return; }
     deepWin = memoryWindow(api, { node, mode, ids }, {
-      focus, propose, date: fmt, resize: resizeDeepWindow, render: renderDeep, closed: () => { deepWin = null; },
+      focus, propose, date: fmt, render: renderDeep, closed: () => { deepWin = null; },
     });
   }
   function renderDeep(win, body, r, owner) {
@@ -464,7 +434,7 @@ export default function (api) {
 
   // ---------- 💤 above nodes and the context menu ----------
   api.nodeButton({
-    id: 'sink', label: '💤', title: t('Memory: mark or unmark this node to archive (it moves to the deep layer the next time you archive)'),
+    id: 'sink', label: icon('sleep'), title: t('Memory: mark or unmark this node to archive (it moves to the deep layer the next time you archive)'),
     name: t('💤 Memory: To archive'), setting: 'btnMemory',
     run: (_a, n) => setMem(n, L.memOf(n) === L.V.SINK ? null : L.V.SINK),
   });
