@@ -29,7 +29,7 @@ Maps are saved on your computer. When you ask an AI for help, the content it nee
 <td colspan="2" valign="top"><img src="https://github.com/aimjam/ai-mind-map-jam/raw/main/docs/gallery/voice-talk.gif" alt="You talk with Codex in the AI panel. While it speaks, it takes a node off the map, moves another to a different branch, and rewrites two questions as suggestions"><br><b>Think out loud with your AI</b><br>Talk with Codex in the AI panel and watch the map while it works. Voice is a feature of Codex CLI. This conversation is re-enacted.</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="https://github.com/aimjam/ai-mind-map-jam/raw/main/docs/gallery/ai-hearing.gif" alt="Claude asks what a grandmother enjoys most, one question at a time, and turns the answers into a gift and four new nodes"><br><b>Let your AI interview you</b><br>No words for it yet? The AI asks, you choose or write, and nothing goes into the map until you decide.</td>
+<td width="50%" valign="top"><img src="https://github.com/aimjam/ai-mind-map-jam/raw/main/docs/gallery/ai-hearing.gif" alt="Claude asks what a grandmother enjoys most, one question at a time, and turns the answers into a gift and six new nodes"><br><b>Let your AI interview you</b><br>No words for it yet? The AI asks, you choose or write, and nothing goes into the map until you decide.</td>
 <td width="50%" valign="top"><img src="https://github.com/aimjam/ai-mind-map-jam/raw/main/docs/gallery/comment-together.gif" alt="Three comments on a launch plan are sent together, and the AI edits two nodes and answers one question"><br><b>Comment on several nodes, send them together</b><br>The AI edits where you said Edit, and only answers where you said Ask.</td>
 </tr>
 <tr>

@@ -40,7 +40,7 @@ You have a wish, but no words for it yet? Your AI asks one question at a time, w
 
 To try it, press the blue speech bubble with a question mark above a node. You can stop at any time and go on later, also with another AI.
 
-![Claude asks what a grandmother enjoys most, and the answers are chosen or typed in a window. It sums them up as a gift, and after the decision four new nodes appear on the map](gallery/ai-hearing.gif)
+![Claude asks what a grandmother enjoys most, and the answers are chosen or typed in a window. It sums them up as a gift, and after the decision six new nodes appear on the map](gallery/ai-hearing.gif)
 
 ## Comment on several nodes, send them together
 
